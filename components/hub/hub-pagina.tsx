@@ -20,7 +20,8 @@
  * Herkomst: ?bron=tiktok (kanaal) en ?reel=C03 (post) gaan mee naar het
  * formulier ("Pagina" in de mail en op monday), naar Brevo bij het e-mailslot
  * en naar Google Tag Manager als events (hub_view, hub_menu, vsl_*, hub_form_stap,
- * form_submit, hub_toegang, hub_klik).
+ * form_submit, hub_toegang, hub_klik). Sinds 2/12 via lib/herkomst.ts, dat ook de
+ * utm's van de advertenties leest (bron "meta-ads") en de eerste link van het bezoek onthoudt.
  *
  * Alle tekst staat in ./copy.ts (Engels: ./copy.en.ts), de video in ./video.ts.
  *
@@ -36,6 +37,7 @@ import lokaleLijst from "@/content/resources.json";
 import { Onder } from "@/components/home/ui";
 import { TwijfelsLijst } from "./twijfels-lijst";
 import { pushEvent } from "@/lib/analytics";
+import { leesHerkomst } from "@/lib/herkomst";
 import { leesLijst } from "@/lib/resources";
 import { HUB, vast, vetStukken } from "./copy";
 import { HUB_EN } from "./copy.en";
@@ -62,15 +64,6 @@ interface Herkomst {
   bron: string;
   reel: string;
   pad: string;
-}
-
-// De eerste bron en reel van dit bezoek, zolang het tabblad open is: wie eerst rondklikt
-// en dan zonder ?bron= terugkomt, blijft aan het juiste kanaal gekoppeld (o.a. voor Tuesday).
-const HERKOMST_OPSLAG = "finit_hub_herkomst";
-
-/** Alleen kleine letters, cijfers, - en _: zo kan er niets vreemds in een link of mail belanden. */
-function schoon(v: string | null, max: number): string {
-  return (v ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max);
 }
 
 type Taal = "nl" | "en";
@@ -112,24 +105,10 @@ export function HubPagina({ start, taal = "nl" }: { start?: "resources"; taal?: 
       window.location.replace(`${taal === "en" ? "/en/free-resources/" : "/gratis-materiaal/"}${window.location.search}`);
       return;
     }
-    const p = new URLSearchParams(window.location.search);
-    const uitUrl = { bron: schoon(p.get("bron"), 40), reel: schoon(p.get("reel"), 12).toUpperCase() };
-    let eerste: { bron: string; reel: string } | null = null;
-    try {
-      const bewaard = JSON.parse(sessionStorage.getItem(HERKOMST_OPSLAG) ?? "null") as { bron?: unknown; reel?: unknown } | null;
-      if (bewaard) eerste = { bron: schoon(String(bewaard.bron ?? ""), 40), reel: schoon(String(bewaard.reel ?? ""), 12).toUpperCase() };
-      if (!eerste && (uitUrl.bron || uitUrl.reel)) {
-        eerste = uitUrl;
-        sessionStorage.setItem(HERKOMST_OPSLAG, JSON.stringify(uitUrl));
-      }
-    } catch {
-      /* geen opslag: dan geldt gewoon de link */
-    }
-    const h: Herkomst = {
-      bron: eerste?.bron || uitUrl.bron || "direct",
-      reel: eerste?.reel || uitUrl.reel,
-      pad: window.location.pathname,
-    };
+    // De eerste bron en reel van dit bezoek (lib/herkomst.ts): wie eerst rondklikt en dan zonder
+    // ?bron= of utm's terugkomt, blijft aan het juiste kanaal gekoppeld (o.a. voor Tuesday).
+    const { bron, reel } = leesHerkomst();
+    const h: Herkomst = { bron, reel, pad: window.location.pathname };
     setHerkomst(h);
     pushEvent("hub_view", { bron: h.bron, ...(h.reel ? { reel: h.reel } : {}) });
     // Oude ankers van vóór 20/11 (#karel, #laten, #keuze) gaan naar het formulier.

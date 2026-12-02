@@ -28,7 +28,9 @@
  * met het kanaal, de reel en hoe ver de VSL bekeken werd; de kijkbeurt van de
  * VSL-meting krijgt dan "formulier verstuurd". Alle andere (popup, vraagformulier)
  * sinds 25/11 ook naar Socials, groep "Ads en content", met bron Website (het bord
- * Content is weg). Mislukt Tuesday,
+ * Content is weg). Sinds 2/12 stuurt het hubformulier ook het veld `herkomst` mee
+ * (lib/herkomst.ts: het kanaal, o.a. "meta-ads" voor de advertenties, en de utm's); die staat
+ * als regel in de mail, en `pagina` is de eerste link van het bezoek. Mislukt Tuesday,
  * dan vertrekken mail en monday gewoon; de fout wordt gelogd zonder
  * persoonsgegevens en zonder sleutel.
  *
@@ -54,7 +56,7 @@ import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 // Dezelfde websitecontrole als het cursusformulier.
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
+import { kanaalLabel, naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
 import { papiSeintje } from "../../lib/papi";
 import { aanvraagId, eenRegel, papiMagVandaag, vergeet, wacht } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact, papiRegel } from "../../lib/brevo-mail";
@@ -64,21 +66,6 @@ import { HUB } from "../../components/hub/copy";
 const MONDAY_TIMEOUT_MS = 5000;
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
-
-// ?bron= uit de link naar het label van de keuzelijst "bron" in Tuesday.
-const KANALEN: Record<string, string> = {
-  tiktok: "TikTok",
-  instagram: "Instagram",
-  ig: "Instagram",
-  youtube: "YouTube",
-  yt: "YouTube",
-  linkedin: "LinkedIn",
-  facebook: "Facebook",
-  fb: "Facebook",
-  x: "X",
-  twitter: "X",
-  threads: "Threads",
-};
 
 // Een gratis mailadres zegt niets over het bedrijf: dan heet het item naar de persoon.
 /** Socials › "Ads en content": popup en vraagformulier (vast id, zodat een hernoemde groep niets breekt). */
@@ -105,9 +92,25 @@ function pickStr(v: unknown, max = 200): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-function kanaalLabel(slug: string): string {
-  if (!slug || slug === "direct") return "Website";
-  return KANALEN[slug] ?? "Other";
+/** Alleen kleine letters, cijfers, - en _. */
+function slug(x: unknown, max: number): string {
+  return typeof x === "string" ? x.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max) : "";
+}
+
+// Onze site, de previews van Netlify en lokaal (zoals ONZE_ORIGIN in lib/formulier-wacht.ts).
+const EIGEN_HOST = /^((www\.)?finitsolutions\.be|([a-z0-9-]+--)?zesty-caramel-102bbb\.netlify\.app|localhost)$/;
+
+/**
+ * De link voor de kolom "Page" in Tuesday komt uit de browser en is dus niet te vertrouwen:
+ * alleen een adres op onze eigen site mag erin, anders "" (geen vreemde link in het CRM).
+ */
+function eigenPagina(url: string): string {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) && EIGEN_HOST.test(u.hostname) ? url : "";
+  } catch {
+    return "";
+  }
 }
 
 /** "https://www.jouwbedrijf.be/x" → "jouwbedrijf.be"; ongeldig → "". */
@@ -134,7 +137,6 @@ interface HubVelden {
 function leesHub(v: unknown): HubVelden | null {
   if (!v || typeof v !== "object") return null;
   const h = v as Record<string, unknown>;
-  const slug = (x: unknown, max: number) => (typeof x === "string" ? x.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max) : "");
   const procent = typeof h.vsl_procent === "number" && Number.isFinite(h.vsl_procent) ? Math.round(Math.min(100, Math.max(0, h.vsl_procent))) : 0;
   const pagina = pickStr(h.pagina, 500);
   const k = h.kijkbeurt as Record<string, unknown> | null | undefined;
@@ -146,9 +148,31 @@ function leesHub(v: unknown): HubVelden | null {
     grootte: keuze(pickStr(h.grootte, 120), "grootte"),
     meesteTijd: keuze(pickStr(h.meeste_tijd, 120), "tijd"),
     eerst: pickStr(h.eerst, 3000),
-    pagina: /^https?:\/\//i.test(pagina) ? pagina : "",
+    pagina: eigenPagina(pagina),
     kijkbeurt: k && typeof k.id === "string" && typeof k.dag === "string" ? { id: k.id, dag: k.dag } : null,
   };
+}
+
+/** De herkomst van het bezoek, uit lib/herkomst.ts in de browser. Alles kort en op één regel. */
+interface HerkomstVelden {
+  bron: string;
+  reel: string;
+  utm: Array<[string, string]>;
+}
+
+function leesHerkomst(v: unknown): HerkomstVelden | null {
+  if (!v || typeof v !== "object") return null;
+  const h = v as Record<string, unknown>;
+  // Een utm-veld: hooguit 100 tekens, één regel, zonder stuurtekens of tekens die in HTML iets betekenen.
+  const utm = (["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const)
+    .map((k): [string, string] => [k, eenRegel(pickStr(h[k], 100).replace(/[\u0000-\u001f\u007f<>"'`]/g, ""))])
+    .filter(([, w]) => w);
+  return { bron: slug(h.bron, 40), reel: slug(h.reel, 12).toUpperCase(), utm };
+}
+
+/** "meta-ads · utm_source=meta · utm_campaign=…", voor de mail. */
+function herkomstRegel(h: HerkomstVelden): string {
+  return [h.bron || "direct", h.reel ? `post ${h.reel}` : "", ...h.utm.map(([k, w]) => `${k}=${w}`)].filter(Boolean).join(" · ");
 }
 
 export default async (req: Request, context: Context): Promise<Response> => {
@@ -175,6 +199,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // De volledige adresbalk (met ?bron=…) voor Tuesday; de mail en monday houden `bron`.
   const paginaVeld = pickStr(body.pagina, 500);
   const pagina = /^https?:\/\//i.test(paginaVeld) ? paginaVeld : bron;
+  const herkomst = leesHerkomst(body.herkomst);
 
   if (!naam) return json(400, { error: "missing_naam" });
   if (!EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
@@ -285,6 +310,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
     ["Website", bedrijfswebsite || "—"],
     ["Pagina", bron],
   ];
+  // Via welk kanaal en welke advertentie de lead binnenkwam (lib/herkomst.ts).
+  if (herkomst) rijen.push(["Herkomst", herkomstRegel(herkomst)]);
 
   const isVraag = bericht.length > 0;
   const titel = isVraag ? "Nieuwe vraag via de website" : "Nieuwe aanvraag via de website";
