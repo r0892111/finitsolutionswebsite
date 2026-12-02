@@ -24,7 +24,8 @@ import type { Context } from "@netlify/functions";
 import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 import { CURSUS_GROEP, domein, websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { naarTuesday, TUESDAY } from "../../lib/tuesday";
+import { META_ADS_LABEL, naarTuesday, TUESDAY } from "../../lib/tuesday";
+import { eigenPagina } from "../../lib/eigen-pagina";
 import { papiSeintje } from "../../lib/papi";
 import { aanvraagId, eenRegel, papiMagVandaag, vergeet, wacht } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact, papiRegel } from "../../lib/brevo-mail";
@@ -34,6 +35,8 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 // ?bron= of utm_source uit de link naar het label van de keuzelijst "Source" in Tuesday.
 const KANALEN: Record<string, string> = {
+  // Wie via een advertentie op de hub kwam en daarna de cursus aanvraagt (lib/herkomst.ts).
+  "meta-ads": META_ADS_LABEL,
   tiktok: "TikTok",
   instagram: "Instagram",
   ig: "Instagram",
@@ -98,7 +101,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const ai = keuze(c.ai, "ai");
   const eerst = tekst(c.eerst, 3000);
   const paginaVeld = tekst(c.pagina, 500);
-  const pagina = /^https?:\/\//i.test(paginaVeld) ? paginaVeld : "https://finitsolutions.be/cursus/";
+  const pagina = eigenPagina(paginaVeld) || "https://finitsolutions.be/cursus/";
   const k = c.kijkbeurt as Record<string, unknown> | null | undefined;
   const kijkbeurt = k && typeof k.id === "string" && typeof k.dag === "string" ? { id: k.id, dag: k.dag } : null;
 

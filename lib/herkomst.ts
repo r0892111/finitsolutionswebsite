@@ -25,12 +25,14 @@
  * de server kuist het opnieuw op (netlify/functions/contact-submit.ts).
  */
 
+import { zonderKlikIds } from "./eigen-pagina";
+
 export interface Herkomst {
   /** Het kanaal als korte slug: meta-ads, instagram, meta, google, direct, … */
   bron: string;
   /** De code van de post (R012, C03), of leeg. */
   reel: string;
-  /** De eerste URL van dit bezoek, met alle parameters (utm_campaign, utm_content, …). */
+  /** De eerste URL van dit bezoek, met de utm's (utm_campaign, utm_content, …) maar zonder fbclid en gclid. */
   landing: string;
   utm_source: string;
   utm_medium: string;
@@ -119,7 +121,7 @@ function uitDezeLink(): Herkomst {
       gclid: !!p.get("gclid"),
     }),
     reel: p.get("reel"),
-    landing: window.location.href,
+    landing: zonderKlikIds(window.location.href),
     utm_source: p.get("utm_source"),
     utm_medium: p.get("utm_medium"),
     utm_campaign: p.get("utm_campaign"),
@@ -164,7 +166,7 @@ export function leesHerkomst(): Herkomst {
 export function herkomstVelden() {
   const h = leesHerkomst();
   return {
-    pagina: h.landing || window.location.href.slice(0, 500),
+    pagina: h.landing || zonderKlikIds(window.location.href).slice(0, 500),
     herkomst: {
       bron: h.bron,
       reel: h.reel,

@@ -55,6 +55,7 @@ import { createMondayItem, mondayConfigFromEnv } from "../../lib/monday/create-i
 import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 // Dezelfde websitecontrole als het cursusformulier.
 import { websiteOk } from "../../lib/cursus-aanvraag";
+import { eigenPagina } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
 import { kanaalLabel, META_ADS_LABEL, naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
 import { papiSeintje } from "../../lib/papi";
@@ -95,22 +96,6 @@ function pickStr(v: unknown, max = 200): string {
 /** Alleen kleine letters, cijfers, - en _. */
 function slug(x: unknown, max: number): string {
   return typeof x === "string" ? x.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max) : "";
-}
-
-// Onze site, de previews van Netlify en lokaal (zoals ONZE_ORIGIN in lib/formulier-wacht.ts).
-const EIGEN_HOST = /^((www\.)?finitsolutions\.be|([a-z0-9-]+--)?zesty-caramel-102bbb\.netlify\.app|localhost)$/;
-
-/**
- * De link voor de kolom "Page" in Tuesday komt uit de browser en is dus niet te vertrouwen:
- * alleen een adres op onze eigen site mag erin, anders "" (geen vreemde link in het CRM).
- */
-function eigenPagina(url: string): string {
-  try {
-    const u = new URL(url);
-    return /^https?:$/.test(u.protocol) && EIGEN_HOST.test(u.hostname) ? url : "";
-  } catch {
-    return "";
-  }
 }
 
 /** "https://www.jouwbedrijf.be/x" → "jouwbedrijf.be"; ongeldig → "". */
@@ -198,7 +183,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const bron = pickStr(body.bron, 300) || "onbekend";
   // De volledige adresbalk (met ?bron=…) voor Tuesday; de mail en monday houden `bron`.
   const paginaVeld = pickStr(body.pagina, 500);
-  const pagina = /^https?:\/\//i.test(paginaVeld) ? paginaVeld : bron;
+  // Alleen een adres op onze eigen site: de kolom "Page" in Tuesday is klikbaar.
+  const pagina = eigenPagina(paginaVeld) || eigenPagina(bron);
   const herkomst = leesHerkomst(body.herkomst);
 
   if (!naam) return json(400, { error: "missing_naam" });
@@ -262,8 +248,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
       contact_name: naam,
       email,
       message: bericht || "Wil een kennismaking plannen (popup op de website).",
-      pagina,
     };
+    if (pagina) values.pagina = pagina;
     if (telefoon) values.phone = telefoon;
     if (bedrijfswebsite && websiteOk(bedrijfswebsite)) {
       values.website = /^https?:\/\//i.test(bedrijfswebsite) ? bedrijfswebsite : `https://${bedrijfswebsite}`;
