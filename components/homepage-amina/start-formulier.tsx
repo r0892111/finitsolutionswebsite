@@ -17,6 +17,7 @@ import { useId, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useBescherming } from "@/components/formulier-bescherming";
 import { pushEvent } from "@/lib/analytics";
+import { herkomstVelden } from "@/lib/herkomst";
 import { EMAIL_RE, telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import type { Copy, Taal } from "./copy";
@@ -96,6 +97,7 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
           website,
           bron: `https://finitsolutions.be/${taal === "en" ? "en/" : ""}#startgesprek`,
           pagina: window.location.href,
+          herkomst: herkomstVelden().herkomst,
           ...bescherming.velden(),
         }),
       });

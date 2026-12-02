@@ -56,7 +56,7 @@ import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 // Dezelfde websitecontrole als het cursusformulier.
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { kanaalLabel, naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
+import { kanaalLabel, META_ADS_LABEL, naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
 import { papiSeintje } from "../../lib/papi";
 import { aanvraagId, eenRegel, papiMagVandaag, vergeet, wacht } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact, papiRegel } from "../../lib/brevo-mail";
@@ -252,11 +252,13 @@ export default async (req: Request, context: Context): Promise<Response> => {
   } else if (!vanHub) {
     // Popup en vraagformulier: sinds Luka het bord Content op 25/11 weghaalde, ook naar Socials,
     // groep "Ads en content" (vast id), met bron Website. De popup heeft geen bericht.
+    // Kwam de bezoeker via een advertentie op Meta binnen (en klikte hij daarna door naar een
+    // ander formulier dan dat van de hub), dan blijft dat de bron.
     const mailDomein = email.split("@")[1]?.toLowerCase() ?? "";
     const naamItem = domein(bedrijfswebsite) || (mailDomein && !GRATIS_MAIL.has(mailDomein) ? mailDomein : "") || naam;
     const values: Record<string, string | number> = {
       status: "New lead 0%",
-      bron: "Website",
+      bron: herkomst?.bron === "meta-ads" ? META_ADS_LABEL : "Website",
       contact_name: naam,
       email,
       message: bericht || "Wil een kennismaking plannen (popup op de website).",
