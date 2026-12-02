@@ -28,6 +28,7 @@ import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
 import { EMAIL_RE, telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { kijkProcent, kijkbeurtVoorFormulier } from "./kijkmeting";
+import { VSL } from "./video";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { HUB, vetStukken } from "./copy";
 import { useHub } from "./taal";
@@ -147,7 +148,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const bericht = () => {
     const regels = VRAGEN.filter((v) => v.soort === "keuze" && antwoorden[v.id]).map((v) => `${v.label}: ${inHetNederlands(VRAGEN, v.id, antwoorden[v.id])}`);
     const vrij = (antwoorden.bericht ?? "").trim();
-    const procent = kijkProcent();
+    const procent = kijkProcent(VSL.id);
     const vsl = procent === null ? F.vslNiet : F.vslGekeken.replace("{procent}", String(procent));
     return [vrij, "", F.berichtKop, ...regels, vsl].join("\n").trim();
   };
@@ -182,7 +183,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
     const hub = {
       kanaal: meta.bron ?? "direct",
       reel: meta.reel ?? "",
-      vsl_procent: kijkProcent() ?? 0,
+      vsl_procent: kijkProcent(VSL.id) ?? 0,
       rol: inHetNederlands(VRAGEN, "rol", antwoorden.rol),
       grootte: inHetNederlands(VRAGEN, "grootte", antwoorden.grootte),
       meeste_tijd: inHetNederlands(VRAGEN, "tijd", antwoorden.tijd),

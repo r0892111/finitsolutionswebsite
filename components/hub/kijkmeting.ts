@@ -6,6 +6,10 @@
  *
  * Het formulier leest hier hoe ver de kijker kwam ("VSL bekeken tot 63 %") en
  * stuurt het id mee; contact-submit zet dan "formulier verstuurd" op de kijkbeurt.
+ *
+ * Sinds 2/12 staat het verste procent (alleen dat getal, geen id) ook in sessionStorage,
+ * per video. Anders stond er "0 %" bij een lead die wel keek maar wiens pagina herlaadde
+ * vóór het versturen: taal wisselen, even weg en terug, een in-app browser die herlaadt.
  */
 import { VSL } from "./video";
 
@@ -34,6 +38,30 @@ let huidige: Kijkbeurt | null = null;
 // Verste plek in procent over het hele bezoek (ook als iemand opnieuw begon).
 let bezoekProcent: number | null = null;
 let luistert = false;
+
+const sleutelProcent = (video: string) => `finit_hub_vsl_procent:${video}`;
+// Wat er in dit paginabezoek al weggeschreven is, zodat we niet bij elke tijdsupdate lezen.
+const geschreven = new Map<string, number>();
+
+function bewaardProcent(video: string): number | null {
+  try {
+    const n = parseInt(window.sessionStorage.getItem(sleutelProcent(video)) ?? "", 10);
+    return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
+  } catch {
+    return null; // geen opslag (privévenster, geblokkeerd)
+  }
+}
+
+function bewaarProcent(video: string, procent: number) {
+  const al = geschreven.get(video) ?? bewaardProcent(video) ?? -1;
+  geschreven.set(video, Math.max(al, procent));
+  if (procent <= al) return;
+  try {
+    window.sessionStorage.setItem(sleutelProcent(video), String(procent));
+  } catch {
+    /* geen opslag: dan geldt alleen het geheugen */
+  }
+}
 
 function nieuwId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -114,7 +142,9 @@ export function meetTijd(seconde: number, duur: number, kwaliteit: string) {
   k.duur = Math.round(duur * 10) / 10;
   k.verste = Math.min(k.duur, Math.max(k.verste, Math.round(seconde * 10) / 10));
   k.kwaliteit = kwaliteit;
-  bezoekProcent = Math.max(bezoekProcent ?? 0, Math.min(100, Math.round((100 * k.verste) / k.duur)));
+  const procent = Math.min(100, Math.round((100 * k.verste) / k.duur));
+  bezoekProcent = Math.max(bezoekProcent ?? 0, procent);
+  bewaarProcent(k.video, procent);
   if (Date.now() - k.laatstVerstuurd >= ELKE_MS) stuur();
 }
 
@@ -123,9 +153,13 @@ export function stuurKijkbeurt() {
   if (huidige && huidige.verste > huidige.verstuurdTot) stuur();
 }
 
-/** Hoe ver deze kijker kwam in dit bezoek, in procent (null = niet gekeken). */
-export function kijkProcent(): number | null {
-  return bezoekProcent;
+/**
+ * Hoe ver deze kijker kwam in dit bezoek, in procent (null = niet gekeken). Met `video` telt
+ * ook wat er vóór een herlading van de pagina in dit tabblad bekeken werd.
+ */
+export function kijkProcent(video?: string): number | null {
+  const bewaard = video ? bewaardProcent(video) : null;
+  return bewaard === null ? bezoekProcent : Math.max(bezoekProcent ?? 0, bewaard);
 }
 
 /** Wat het formulier meestuurt: welke kijkbeurt, en hoe ver (null = niet gekeken). */
