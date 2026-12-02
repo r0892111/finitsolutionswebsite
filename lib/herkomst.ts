@@ -7,6 +7,8 @@
  * 1. "meta-ads": een betaalde advertentie op Facebook of Instagram. Alleen zeker via de
  *    utm's die we zelf in de advertentie-URL zetten: utm_source = meta/facebook/fb/instagram/ig/…
  *    samen met utm_medium = paid/cpc/paid_social/…, of utm_source=meta-ads, of ?bron=meta-ads.
+ *    Ook ?bron=meta: zo staat de link in de advertenties die sinds 2/12 lopen
+ *    (finitsolutions.be/hub/?bron=meta), en onze gewone posts gebruiken die waarde nooit.
  * 2. ?bron= van onze eigen links (instagram, tiktok, …), dan utm_source.
  * 3. De vorige site (Instagram, Facebook, LinkedIn, …).
  * 4. "meta" bij een fbclid zonder iets anders: de klik kwam uit een app van Meta, maar een fbclid
@@ -76,7 +78,7 @@ export function kanaalUit(l: { bron?: string | null; utmSource?: string | null; 
   const bron = slug(l.bron, 40);
   const source = slug(l.utmSource, 40);
   const medium = slug(l.utmMedium, 40);
-  if (META_ADS_BRONNEN.has(bron) || META_ADS_BRONNEN.has(source) || (META_BRONNEN.has(source) && BETAALD.test(medium))) return META_ADS;
+  if (bron === "meta" || META_ADS_BRONNEN.has(bron) || META_ADS_BRONNEN.has(source) || (META_BRONNEN.has(source) && BETAALD.test(medium))) return META_ADS;
   return bron || source || l.verwijzer || (l.fbclid ? "meta" : "") || (l.gclid ? "google" : "") || "direct";
 }
 
