@@ -6,7 +6,8 @@
  * Store "hub-vsl-kijkbeurten", één sleutel per kijkbeurt: "JJJJ-MM-DD/<id>"
  * (de dag waarop de kijkbeurt begon, in UTC), zodat we per periode kunnen lijsten.
  * Een verstuurd formulier krijgt een eigen merkje "formulier/JJJJ-MM-DD/<id>"
- * (zo kan een late hartslag het nooit overschrijven). De cijferpagina bewaart haar
+ * (zo kan een late hartslag het nooit overschrijven). Elk bezoek aan de hub krijgt een
+ * anoniem merkje "bezoek/JJJJ-MM-DD/<id>" (hub-bezoek, sinds 3/12). De cijferpagina bewaart haar
  * samengetelde resultaat even onder "cache/…".
  *
  * Let op: "strong consistency" (altijd de verse waarde lezen) werkt alleen in
@@ -34,6 +35,23 @@ export interface Kijkbeurt {
   start: string;
   laatst: string;
 }
+
+/** Eén bezoek aan de hub (hub-bezoek). Geen IP, geen user-agent, geen link. */
+export interface Bezoek {
+  bron: string;
+  reel: string | null;
+  apparaat: "gsm" | "desktop";
+  taal: "nl" | "en";
+  /** Welke advertentie (utm_content uit de link, bv. de adnaam die Meta invult), of null. */
+  ad: string | null;
+  /** Welke campagne (utm_campaign), of null. */
+  campagne: string | null;
+  /** Tijdstip van het bezoek (ISO). */
+  tijd: string;
+}
+
+/** Wat de cijferpagina per bezoek krijgt: het bezoek plus de dag, zonder id. */
+export type Bezoekrij = Bezoek & { dag: string };
 
 /** Wat de cijferpagina krijgt: de kijkbeurt plus de dag en of er een formulier volgde, zonder id. */
 export type Kijkrij = Kijkbeurt & { dag: string; formulier: boolean };

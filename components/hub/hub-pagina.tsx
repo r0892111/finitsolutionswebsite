@@ -45,6 +45,7 @@ import { HubTekstContext } from "./taal";
 import { StapFormulier } from "./stap-formulier";
 import { VSL, VSL_EN } from "./video";
 import { VslSpeler } from "./vsl-speler";
+import { meldBezoek } from "./kijkmeting";
 
 const REELS = new Set(leesLijst(lokaleLijst).map((r) => r.reel?.toUpperCase()).filter(Boolean));
 const ACCENT = "text-[#2F55C4]";
@@ -107,10 +108,11 @@ export function HubPagina({ start, taal = "nl" }: { start?: "resources"; taal?: 
     }
     // De eerste bron en reel van dit bezoek (lib/herkomst.ts): wie eerst rondklikt en dan zonder
     // ?bron= of utm's terugkomt, blijft aan het juiste kanaal gekoppeld (o.a. voor Tuesday).
-    const { bron, reel } = leesHerkomst();
+    const { bron, reel, utm_content, utm_campaign } = leesHerkomst();
     const h: Herkomst = { bron, reel, pad: window.location.pathname };
     setHerkomst(h);
     pushEvent("hub_view", { bron: h.bron, ...(h.reel ? { reel: h.reel } : {}) });
+    meldBezoek({ bron: h.bron, reel: h.reel, taal, ad: utm_content, campagne: utm_campaign });
     // Oude ankers van vóór 20/11 (#karel, #laten, #keuze) gaan naar het formulier.
     const hash = window.location.hash;
     const doel = ["#gesprek", "#karel", "#laten", "#keuze"].includes(hash) ? "gesprek" : "";

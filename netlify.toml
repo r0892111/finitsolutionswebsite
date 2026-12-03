@@ -117,6 +117,13 @@
   status = 200
   force = true
 
+# Anoniem bezoekmerkje van de hub (geen cookie), sinds 3/12.
+[[redirects]]
+  from = "/api/hub-bezoek"
+  to = "/.netlify/functions/hub-bezoek"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/vsl-cijfers"
   to = "/.netlify/functions/vsl-cijfers"
