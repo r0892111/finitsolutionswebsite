@@ -42,6 +42,10 @@ export interface Bezoek {
   reel: string | null;
   apparaat: "gsm" | "desktop";
   taal: "nl" | "en";
+  /** Welke advertentie (utm_content uit de link, bv. de adnaam die Meta invult), of null. */
+  ad: string | null;
+  /** Welke campagne (utm_campaign), of null. */
+  campagne: string | null;
   /** Tijdstip van het bezoek (ISO). */
   tijd: string;
 }

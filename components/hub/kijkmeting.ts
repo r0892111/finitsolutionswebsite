@@ -175,9 +175,10 @@ let bezoekGemeld = false;
 /**
  * Eén anoniem merkje per bezoek aan de hub (sinds 3/12), via /api/hub-bezoek. Geen cookie en geen
  * opslag: zo tellen we ook de bezoekers uit een advertentie die de cookiebanner negeren of
- * weigeren. Alleen kanaal, reel, gsm/desktop en taal; het id is willekeurig en eenmalig.
+ * weigeren. Alleen kanaal, reel, gsm/desktop, taal en de advertentie uit de link (utm_content,
+ * utm_campaign); het id is willekeurig en eenmalig.
  */
-export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en" }) {
+export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en"; ad?: string; campagne?: string }) {
   if (bezoekGemeld) return;
   bezoekGemeld = true;
   const body = JSON.stringify({
@@ -187,6 +188,8 @@ export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en" })
     reel: o.reel,
     apparaat: apparaat(),
     taal: o.taal,
+    ad: o.ad ?? "",
+    campagne: o.campagne ?? "",
   });
   try {
     if (navigator.sendBeacon && navigator.sendBeacon("/api/hub-bezoek", new Blob([body], { type: "application/json" }))) return;
