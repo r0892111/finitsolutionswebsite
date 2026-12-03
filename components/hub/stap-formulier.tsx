@@ -25,8 +25,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
+import { herkomstVelden } from "@/lib/herkomst";
 import { EMAIL_RE, telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { kijkProcent, kijkbeurtVoorFormulier } from "./kijkmeting";
+import { VSL } from "./video";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { HUB, vetStukken } from "./copy";
 import { useHub } from "./taal";
@@ -146,7 +148,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const bericht = () => {
     const regels = VRAGEN.filter((v) => v.soort === "keuze" && antwoorden[v.id]).map((v) => `${v.label}: ${inHetNederlands(VRAGEN, v.id, antwoorden[v.id])}`);
     const vrij = (antwoorden.bericht ?? "").trim();
-    const procent = kijkProcent();
+    const procent = kijkProcent(VSL.id);
     const vsl = procent === null ? F.vslNiet : F.vslGekeken.replace("{procent}", String(procent));
     return [vrij, "", F.berichtKop, ...regels, vsl].join("\n").trim();
   };
@@ -175,16 +177,19 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
     bezigRef.current = true;
     setStatus("bezig");
     const kijk = kijkbeurtVoorFormulier();
+    // De herkomst van het bezoek (lib/herkomst.ts): het kanaal, de utm's en de eerste link.
+    const lead = herkomstVelden();
     // Gestructureerd voor Tuesday (bord Leads › Socials); mail en monday krijgen het bericht zoals voorheen.
     const hub = {
       kanaal: meta.bron ?? "direct",
       reel: meta.reel ?? "",
-      vsl_procent: kijkProcent() ?? 0,
+      vsl_procent: kijkProcent(VSL.id) ?? 0,
       rol: inHetNederlands(VRAGEN, "rol", antwoorden.rol),
       grootte: inHetNederlands(VRAGEN, "grootte", antwoorden.grootte),
       meeste_tijd: inHetNederlands(VRAGEN, "tijd", antwoorden.tijd),
       eerst: (antwoorden.bericht ?? "").trim(),
-      pagina: window.location.href,
+      // De eerste link van het bezoek (met utm_campaign en utm_content), zodat de advertentie zichtbaar is in Tuesday.
+      pagina: lead.pagina,
       kijkbeurt: kijk ? { id: kijk.id, dag: kijk.dag } : null,
     };
     pushEvent("form_submit", { ...meta, location: "hub" });
@@ -195,7 +200,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: timer.signal,
-        body: JSON.stringify({ naam: naam.trim(), email: email.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: website.trim(), bericht: bericht(), website: honing, bron, hub, ...bescherming.velden() }),
+        body: JSON.stringify({ naam: naam.trim(), email: email.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: website.trim(), bericht: bericht(), website: honing, bron, hub, herkomst: lead.herkomst, ...bescherming.velden() }),
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);

@@ -14,6 +14,7 @@
 import { useId, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
+import { herkomstVelden } from "@/lib/herkomst";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { VRAAG } from "./copy";
 import { useBescherming } from "@/components/formulier-bescherming";
@@ -61,7 +62,7 @@ export function VraagFormulier({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: timer.signal,
-        body: JSON.stringify({ naam, email, telefoonnummer: metTelefoon ? telefoonnummer : "", bedrijfswebsite, bericht, website, bron, pagina: window.location.href, ...bescherming.velden() }),
+        body: JSON.stringify({ naam, email, telefoonnummer: metTelefoon ? telefoonnummer : "", bedrijfswebsite, bericht, website, bron, pagina: window.location.href, herkomst: herkomstVelden().herkomst, ...bescherming.velden() }),
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);

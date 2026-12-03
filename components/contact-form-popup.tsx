@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
+import { herkomstVelden } from "@/lib/herkomst";
 import { useBescherming } from "@/components/formulier-bescherming";
 
 // ============================================
@@ -94,6 +95,8 @@ function useFormSubmit() {
             bron: sourceUrl,
             // De volledige adresbalk (met ?bron=…), voor Tuesday.
             pagina: window.location.href,
+            // Via welk kanaal of welke advertentie de bezoeker binnenkwam (lib/herkomst.ts).
+            herkomst: herkomstVelden().herkomst,
             ...velden(),
           }),
         });
