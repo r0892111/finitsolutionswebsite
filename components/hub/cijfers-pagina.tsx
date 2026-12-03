@@ -18,11 +18,11 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { Kijkrij } from "@/lib/vsl-meting-opslag";
+import type { Bezoekrij, Kijkrij } from "@/lib/vsl-meting-opslag";
 import { VSL } from "./video";
 
 type Regel = [number, number, Array<[string, number, number]>];
-type Staat = { soort: "laden" } | { soort: "sleutel" } | { soort: "fout"; tekst: string } | { soort: "klaar"; rijen: Kijkrij[]; demo: boolean };
+type Staat = { soort: "laden" } | { soort: "sleutel" } | { soort: "fout"; tekst: string } | { soort: "klaar"; rijen: Kijkrij[]; bezoeken: Bezoekrij[]; demo: boolean };
 
 const VENSTER = 10;
 const SLEUTEL_OPSLAG = "finit_hub_cijfers_sleutel";
@@ -91,7 +91,7 @@ export function CijfersPagina() {
   // De sleutel: uit het hekje van de link of uit dit tabblad.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("demo") === "1") {
-      setStaat({ soort: "klaar", rijen: voorbeeld(), demo: true });
+      setStaat({ soort: "klaar", rijen: voorbeeld(), bezoeken: [], demo: true });
       return;
     }
     const uitHekje = new URLSearchParams(window.location.hash.slice(1)).get("sleutel");
@@ -113,14 +113,14 @@ export function CijfersPagina() {
     setStaat({ soort: "laden" });
     fetch(`/api/vsl-cijfers?dagen=${dagen}`, { cache: "no-store", headers: { "x-hub-sleutel": sleutel } })
       .then(async (r) => {
-        const j = (await r.json().catch(() => ({}))) as { rijen?: Kijkrij[]; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { rijen?: Kijkrij[]; bezoeken?: Bezoekrij[]; error?: string };
         if (r.ok && j.rijen) {
           try {
             sessionStorage.setItem(SLEUTEL_OPSLAG, sleutel);
           } catch {
             /* idem */
           }
-          setStaat({ soort: "klaar", rijen: j.rijen, demo: false });
+          setStaat({ soort: "klaar", rijen: j.rijen, bezoeken: j.bezoeken ?? [], demo: false });
         } else if (j.error === "verkeerde_sleutel") {
           try {
             sessionStorage.removeItem(SLEUTEL_OPSLAG);
@@ -142,7 +142,7 @@ export function CijfersPagina() {
       const r = await fetch("/api/vsl-cijfers", { method: "DELETE", headers: { "x-hub-sleutel": sleutel } });
       if (!r.ok) throw new Error(String(r.status));
       setWissen("");
-      setStaat({ soort: "klaar", rijen: [], demo: false });
+      setStaat({ soort: "klaar", rijen: [], bezoeken: [], demo: false });
     } catch {
       setWissen("mislukt");
     }
@@ -161,7 +161,16 @@ export function CijfersPagina() {
       .then((d) => Array.isArray(d) && setRegels(d as Regel[]))
       .catch(() => undefined);
   }, [huidigeVideo]);
-  const bronnen = useMemo(() => Array.from(new Set(alleRijen.map((r) => r.bron))).sort(), [alleRijen]);
+  const alleBezoeken = staat.soort === "klaar" ? staat.bezoeken : [];
+  const bronnen = useMemo(
+    () => Array.from(new Set([...alleRijen.map((r) => r.bron), ...alleBezoeken.map((b) => b.bron)])).sort(),
+    [alleRijen, alleBezoeken]
+  );
+  // Anonieme bezoeken aan de hub (sinds 3/12), met dezelfde filters voor bron en apparaat.
+  const bezoeken = useMemo(
+    () => alleBezoeken.filter((b) => (bron === "alle" || b.bron === bron) && (apparaat === "alle" || b.apparaat === apparaat)).length,
+    [alleBezoeken, bron, apparaat]
+  );
 
   const rijen = useMemo(
     () => alleRijen.filter((r) => r.video === huidigeVideo && (bron === "alle" || r.bron === bron) && (apparaat === "alle" || r.apparaat === apparaat)),
@@ -251,7 +260,8 @@ export function CijfersPagina() {
               <Keuze label="Apparaat" waarde={apparaat} zet={setApparaat} opties={[["alle", "Gsm en desktop"], ["gsm", "Gsm"], ["desktop", "Desktop"]]} />
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-4">
+            <div className="mt-6 grid gap-3 sm:grid-cols-5">
+              <Tegel titel="Bezoeken hub" waarde={String(bezoeken)} sub={bezoeken ? `${pct(cijfers.vers, bezoeken)} startte de video` : "geteld sinds 3/12, zonder cookies"} />
               <Tegel titel="Kijkbeurten" waarde={String(rijen.length)} sub={cijfers.hervat ? `waarvan ${cijfers.hervat} hervat` : "allemaal vooraan gestart"} />
               <Tegel titel="Gemiddelde kijktijd" waarde={mmss(cijfers.kijktijd)} sub={`van ${mmss(cijfers.duur)}`} />
               <Tegel titel="Tot het einde" waarde={pct(cijfers.totEinde, rijen.length)} sub={`${cijfers.totEinde} kijkbeurten`} />

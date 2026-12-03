@@ -169,3 +169,29 @@ export function kijkbeurtVoorFormulier(): { id: string; dag: string; procent: nu
   stuurKijkbeurt();
   return { id: k.id, dag: k.dag, procent: kijkProcent() ?? 0 };
 }
+
+let bezoekGemeld = false;
+
+/**
+ * Eén anoniem merkje per bezoek aan de hub (sinds 3/12), via /api/hub-bezoek. Geen cookie en geen
+ * opslag: zo tellen we ook de bezoekers uit een advertentie die de cookiebanner negeren of
+ * weigeren. Alleen kanaal, reel, gsm/desktop en taal; het id is willekeurig en eenmalig.
+ */
+export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en" }) {
+  if (bezoekGemeld) return;
+  bezoekGemeld = true;
+  const body = JSON.stringify({
+    id: nieuwId(),
+    dag: new Date().toISOString().slice(0, 10),
+    bron: o.bron,
+    reel: o.reel,
+    apparaat: apparaat(),
+    taal: o.taal,
+  });
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon("/api/hub-bezoek", new Blob([body], { type: "application/json" }))) return;
+    void fetch("/api/hub-bezoek", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+  } catch {
+    /* meten mag nooit iets breken */
+  }
+}

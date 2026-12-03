@@ -9,6 +9,7 @@ import {
   applyConsentMode,
   pushDataLayerEvent,
 } from '@/lib/consent';
+import { leesHerkomst, META_ADS } from '@/lib/herkomst';
 
 interface ConsentContextType {
   choices: ConsentChoices;
@@ -25,8 +26,21 @@ interface ConsentContextType {
 
 const ConsentContext = createContext<ConsentContextType | undefined>(undefined);
 
-// The banner never shows on load: only after the first scroll or 10 seconds.
+// Gewone bezoekers: de banner verschijnt pas na de eerste scroll of na 10 seconden (Alex 20/11).
+// Wie via een advertentie komt, krijgt hem meteen: anders klikt die vaak al weg voor hij de
+// banner zag, en dan telt Meta of Google het bezoek nooit (3/12: 43 klikken, 4 bezoeken bij Meta).
 const BANNER_DELAY_MS = 10_000;
+
+/** Kwam dit bezoek via een betaalde advertentie (Meta of Google)? */
+function viaAdvertentie(): boolean {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('fbclid') || q.has('gclid')) return true;
+    return leesHerkomst().bron === META_ADS;
+  } catch {
+    return false;
+  }
+}
 
 export function useConsent() {
   const context = useContext(ConsentContext);
@@ -63,6 +77,10 @@ export function ConsentProvider({ children }: ConsentProviderProps) {
     // No choice yet: show the banner on the first scroll (any scroll
     // container, hence capture) or after BANNER_DELAY_MS, whichever is first.
     const reveal = () => setBannerDue(true);
+    if (viaAdvertentie()) {
+      reveal();
+      return;
+    }
     const timer = window.setTimeout(reveal, BANNER_DELAY_MS);
     document.addEventListener('scroll', reveal, { capture: true, passive: true, once: true });
     return () => {

@@ -9,7 +9,8 @@ const CHOICE_BUTTON = 'hp-btn hp-btn--sm flex-1 sm:w-[7.5rem] sm:flex-none';
 
 /**
  * Smalle balk onderaan, geen cookiemuur: de pagina blijft bruikbaar.
- * Verschijnt pas na de eerste scroll of na 10 seconden (zie ConsentProvider).
+ * Verschijnt pas na de eerste scroll of na 10 seconden; via een advertentie meteen (zie ConsentProvider).
+ * De tekst noemt de advertenties: "Accepteren" zet ook de Meta-pixel en Google Ads aan.
  */
 export function CookieBanner() {
   const { showBanner, acceptAll, rejectAll, openSettings } = useConsent();
@@ -34,7 +35,7 @@ export function CookieBanner() {
         )}
       >
         <p className="text-[0.8125rem] leading-[1.5] text-[#3D4766] sm:flex-1 sm:text-sm">
-          We gebruiken cookies voor statistieken en om de site te verbeteren, alleen als je dat goed vindt.{' '}
+          We gebruiken cookies voor statistieken en om te meten welke advertenties werken, alleen als je dat goed vindt.{' '}
           <Link
             href="/privacy/"
             className="whitespace-nowrap text-[#1A2D63] underline underline-offset-2 hover:text-[#2A4488]"
