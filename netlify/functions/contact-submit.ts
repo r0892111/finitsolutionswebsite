@@ -35,15 +35,18 @@
  * persoonsgegevens en zonder sleutel.
  *
  * Sinds 25/11 (veiligheidsronde): eerst de wacht (lib/formulier-wacht.ts: Origin, honeypot,
- * invultijd, Turnstile, dubbels via aanvraag_id, hooguit 5 per IP per uur). Staat de lead
- * in Tuesday, dan krijgt de bezoeker meteen 200 en lopen monday, het PAPI-seintje (hooguit
- * één per e-mailadres per dag) en de mail op de achtergrond (waitUntil). Mislukt Tuesday,
- * dan is de mail het vangnet en vertrekt ze eerst; mislukt die ook, dan 502 en mag de
+ * invultijd, Turnstile, dubbels via aanvraag_id, hooguit 5 per IP per uur).
+ * Sinds 4/12 (een leadmail bereikte Brevo nooit): na Tuesday vertrekken de mail (naar contact@
+ * én rechtstreeks naar Alex en Luka) en een Telegram-melding samen, vóór het antwoord aan de
+ * bezoeker (lib/lead-melding.ts). Pas daarna, op de achtergrond (waitUntil), het PAPI-seintje
+ * (hooguit één per e-mailadres per dag). Mislukt Tuesday én de mail, dan 502 en mag de
  * bezoeker opnieuw met hetzelfde aanvraag_id. Nieuwe functievorm (export default).
  *
  * Nodige env-variabelen in Netlify:
  *   BREVO_API_KEY      (verplicht) — Brevo → SMTP & API → API Keys
  *   CONTACT_TO_EMAIL   (optioneel) — ontvanger,  standaard contact@finitsolutions.be
+ *   CONTACT_DIRECT_TO  (optioneel) — ook rechtstreeks, standaard alex@ en luka@ (lib/brevo-mail.ts)
+ *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optioneel, samen) — melding per lead (lib/telegram-melding.ts)
  *   CONTACT_FROM_EMAIL (optioneel) — afzender,   moet een geverifieerde Brevo-sender zijn
  *   MONDAY_API_TOKEN, MONDAY_BOARD_ID (optioneel, samen) — monday.com
  *   MONDAY_GROUP_ID, MONDAY_COL_*, MONDAY_STATUS_LABEL (optioneel) — zie lib/monday/create-item.ts
@@ -57,10 +60,11 @@ import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { eigenPagina } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { kanaalLabel, META_ADS_LABEL, naarTuesday, TUESDAY, type TuesdayStatus } from "../../lib/tuesday";
-import { papiSeintje } from "../../lib/papi";
-import { aanvraagId, eenRegel, papiMagVandaag, vergeet, wacht } from "../../lib/formulier-wacht";
-import { esc, mailNaarContact, papiRegel } from "../../lib/brevo-mail";
+import { kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
+import { leadMeldingTekst } from "../../lib/telegram-melding";
+import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
+import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
+import { esc, mailNaarContact } from "../../lib/brevo-mail";
 import { HUB } from "../../components/hub/copy";
 
 // monday loopt naast Tuesday en mag nooit langer duren dan Tuesday zelf (5 s).
@@ -215,7 +219,11 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // Tuesday, monday en de kijkbeurt lopen parallel. Alles gaat naar Socials: de hub naar de
   // eerste groep, popup en vraagformulier naar "Ads en content" (vast id).
   const hub = vanHub ? leesHub(body.hub) : null;
-  let tuesdayBelofte: Promise<TuesdayStatus> = Promise.resolve("off");
+  let tuesdayBelofte: Promise<{ status: TuesdayStatus; id: number | null }> = Promise.resolve({ status: "off", id: null });
+  // Voor de Telegram-melding: enkel het bedrijf (domein) en de bron, nooit de naam van de persoon.
+  const eigenDomein = email.split("@")[1]?.toLowerCase() ?? "";
+  const bedrijf = (websiteOk(bedrijfswebsite) ? domein(bedrijfswebsite) : "") || (eigenDomein && !GRATIS_MAIL.has(eigenDomein) ? eigenDomein : "");
+  let bronLabel = vanHub ? "Website (hub)" : "Website";
   if (hub) {
     const mailDomein = email.split("@")[1]?.toLowerCase() ?? "";
     const naamItem = domein(bedrijfswebsite) || (mailDomein && !GRATIS_MAIL.has(mailDomein) ? mailDomein : "") || naam;
@@ -234,7 +242,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (hub.meesteTijd) values.meeste_tijd = hub.meesteTijd;
     if (hub.eerst) values.message = hub.eerst;
     if (hub.pagina) values.pagina = hub.pagina;
-    tuesdayBelofte = naarTuesday(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
+    bronLabel = String(values.bron);
+    tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
   } else if (!vanHub) {
     // Popup en vraagformulier: sinds Luka het bord Content op 25/11 weghaalde, ook naar Socials,
     // groep "Ads en content" (vast id), met bron Website. De popup heeft geen bericht.
@@ -254,7 +263,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (bedrijfswebsite && websiteOk(bedrijfswebsite)) {
       values.website = /^https?:\/\//i.test(bedrijfswebsite) ? bedrijfswebsite : `https://${bedrijfswebsite}`;
     }
-    tuesdayBelofte = naarTuesday(TUESDAY.socials, { name: naamItem, group_id: SOCIALS_WEBSITE_GROEP, values }, "contact-submit");
+    bronLabel = String(values.bron);
+    tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, group_id: SOCIALS_WEBSITE_GROEP, values }, "contact-submit");
   }
   const kijkBelofte = hub?.kijkbeurt
     ? markeerFormulier(hub.kijkbeurt.id, hub.kijkbeurt.dag).catch(() => console.error("contact-submit: kijkbeurt niet bijgewerkt"))
@@ -281,12 +291,14 @@ export default async (req: Request, context: Context): Promise<Response> => {
     }
   })();
 
-  const tuesdayStatus = await tuesdayBelofte;
+  const tuesday = await tuesdayBelofte;
+  const tuesdayStatus = tuesday.status;
+  const tuesdayLink = tuesdayItemLink(TUESDAY.socials, tuesday.id);
   await kijkBelofte;
   const bord = "Socials";
   const tuesdayRegel =
     tuesdayStatus === "ok"
-      ? `<p style="margin:8px 0 0;font-size:14px;color:#6C7590">Tuesday: item op het bord ${bord}.</p>`
+      ? `<p style="margin:8px 0 0;font-size:14px;color:#6C7590">Tuesday: <a href="${esc(tuesdayLink)}" style="color:#1A2D63">item op het bord ${bord}</a>.</p>`
       : tuesdayStatus === "failed"
         ? `<p style="margin:8px 0 0;font-size:14px;color:#b45309">Tuesday: item aanmaken mislukt, voeg deze manueel toe op het bord ${bord}.</p>`
         : "";
@@ -326,23 +338,36 @@ export default async (req: Request, context: Context): Promise<Response> => {
       ${tuesdayRegel}
       ${extra}
     </div>`;
-  const mail = async (extra = "") =>
-    mailNaarContact({ onderwerp, html: html(await mondayBelofte, extra), antwoordAan: { email, naam } }, "contact-submit");
+  // De mail mag nooit stranden op iets anders: eigen try/catch, en monday hooguit 5 s (zie boven).
+  const mail = async (): Promise<boolean> => {
+    try {
+      return await mailNaarContact({ onderwerp, html: html(await mondayBelofte, ""), antwoordAan: { email, naam } }, "contact-submit");
+    } catch (err) {
+      console.error("contact-submit: mail niet verstuurd", err instanceof Error ? err.name : "onbekende fout");
+      return false;
+    }
+  };
+  // Mail en Telegram VOOR het antwoord aan de bezoeker; de PAPI daarna (zie lib/lead-melding.ts).
+  const { mailOk } = await mailEnMelding(mail, (mailVertrok) =>
+    leadMeldingTekst({
+      soort: isVraag ? "Nieuwe vraag" : "Nieuwe aanvraag",
+      bedrijf,
+      bron: bronLabel,
+      link: tuesdayLink,
+      tuesday: tuesdayStatus,
+      mail: mailVertrok,
+    }),
+    "contact-submit"
+  );
 
   if (tuesdayStatus === "ok") {
-    // De lead staat veilig in Tuesday: de bezoeker hoeft niet te wachten op monday, GitHub of Brevo.
     // Pas na "ok" het PAPI-seintje (lib/papi.ts), anders vindt de automaat de lead nog niet.
-    context.waitUntil(
-      (async () => {
-        const papi = (await papiMagVandaag(email)) ? await papiSeintje("contact-submit") : "overgeslagen";
-        await mail(papiRegel(papi));
-      })()
-    );
+    context.waitUntil(papiOpAchtergrond(email, bedrijf, tuesdayLink, "contact-submit"));
     return json(200, { ok: true, tuesday: tuesdayStatus });
   }
 
   // Geen Tuesday: de mail is het vangnet. Mislukt die ook, dan mag de bezoeker opnieuw.
-  if (!(await mail())) {
+  if (!mailOk) {
     await vergeet(id);
     return json(502, { error: "mail_failed" });
   }

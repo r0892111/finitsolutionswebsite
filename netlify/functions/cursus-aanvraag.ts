@@ -8,27 +8,30 @@
  * 1. een item in Tuesday op het bord Leads › Socials, in de cursusgroep (vast id, lib/cursus-aanvraag.ts),
  *    met dezelfde kolommen als de hubleads (zodat ook de automatische PAPI erop loopt);
  * 2. de kijkbeurt van de VSL krijgt "formulier verstuurd";
- * 3. staat de lead in Tuesday: meteen 200 voor de bezoeker. Daarna, op de achtergrond,
- *    het PAPI-seintje (hooguit één per e-mailadres per dag) en de mail naar contact@;
- * 4. mislukt Tuesday: de mail is het vangnet en vertrekt eerst. Mislukt die ook, dan 502
- *    en mag de bezoeker opnieuw proberen met hetzelfde aanvraag_id.
+ * 3. de mail naar contact@ (en rechtstreeks naar Alex en Luka) en de Telegram-melding, samen,
+ *    vóór het antwoord aan de bezoeker (sinds 4/12, lib/lead-melding.ts);
+ * 4. staat de lead in Tuesday: 200, en op de achtergrond het PAPI-seintje (hooguit één per
+ *    e-mailadres per dag). Mislukt Tuesday en de mail ook, dan 502 en mag de bezoeker opnieuw
+ *    proberen met hetzelfde aanvraag_id.
  *
  * Naam, e-mail, telefoon en website zijn verplicht (Alex, 25/11). Geen monday: de
  * cursusleads leven alleen in Tuesday. Nieuwe functievorm (export default), voor de
  * verse teller in Netlify Blobs en voor waitUntil.
  *
- * Env (dezelfde als contact-submit): BREVO_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL,
- * CRM_API_TOKEN of CRM_SOCIALS_TOKEN, PAPI_GITHUB_TOKEN en TURNSTILE_SECRET_KEY (optioneel). Nooit loggen.
+ * Env (dezelfde als contact-submit): BREVO_API_KEY, CONTACT_TO_EMAIL, CONTACT_DIRECT_TO, CONTACT_FROM_EMAIL,
+ * CRM_API_TOKEN of CRM_SOCIALS_TOKEN, PAPI_GITHUB_TOKEN, TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID en
+ * TURNSTILE_SECRET_KEY (optioneel). Nooit loggen.
  */
 import type { Context } from "@netlify/functions";
 import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 import { CURSUS_GROEP, domein, websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { META_ADS_LABEL, naarTuesday, TUESDAY } from "../../lib/tuesday";
+import { META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
+import { leadMeldingTekst } from "../../lib/telegram-melding";
+import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { eigenPagina } from "../../lib/eigen-pagina";
-import { papiSeintje } from "../../lib/papi";
-import { aanvraagId, eenRegel, papiMagVandaag, vergeet, wacht } from "../../lib/formulier-wacht";
-import { esc, mailNaarContact, papiRegel } from "../../lib/brevo-mail";
+import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
+import { esc, mailNaarContact } from "../../lib/brevo-mail";
 import { CURSUS } from "../../components/cursus/copy";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -127,11 +130,13 @@ export default async (req: Request, context: Context): Promise<Response> => {
   if (rol) values.contact_role = rol;
   if (grootte) values.grootte = grootte;
   if (bericht) values.message = bericht;
-  const tuesdayBelofte = naarTuesday(TUESDAY.socials, { name: domein(website) || naam, group_id: CURSUS_GROEP, values }, "cursus-aanvraag");
+  const tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: domein(website) || naam, group_id: CURSUS_GROEP, values }, "cursus-aanvraag");
   const kijkBelofte = kijkbeurt
     ? markeerFormulier(kijkbeurt.id, kijkbeurt.dag).catch(() => console.error("cursus-aanvraag: kijkbeurt niet bijgewerkt"))
     : Promise.resolve();
-  const [tuesday] = await Promise.all([tuesdayBelofte, kijkBelofte]);
+  const [tuesdayUit] = await Promise.all([tuesdayBelofte, kijkBelofte]);
+  const tuesday = tuesdayUit.status;
+  const tuesdayLink = tuesdayItemLink(TUESDAY.socials, tuesdayUit.id);
 
   // Geen groepsnaam in de mail: die mag in Tuesday vrij veranderen.
   const plek = "het bord Socials, in de cursusgroep";
@@ -167,20 +172,23 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const mail = (extra = "") =>
     mailNaarContact({ onderwerp: `Nieuwe cursusaanvraag: ${naam}`, html: html(extra), antwoordAan: { email, naam } }, "cursus-aanvraag");
 
+  // Mail en Telegram VOOR het antwoord aan de bezoeker; de PAPI daarna (zie lib/lead-melding.ts).
+  const bedrijf = domein(website);
+  const { mailOk } = await mailEnMelding(
+    () => mail(),
+    (mailVertrok) =>
+      leadMeldingTekst({ soort: "Nieuwe cursusaanvraag", bedrijf, bron: String(values.bron), link: tuesdayLink, tuesday, mail: mailVertrok }),
+    "cursus-aanvraag"
+  );
+
   if (tuesday === "ok") {
-    // De lead staat veilig in Tuesday: de bezoeker hoeft niet te wachten op GitHub of Brevo.
     // Pas na "ok" het seintje, anders vindt de automaat de lead nog niet.
-    context.waitUntil(
-      (async () => {
-        const papi = (await papiMagVandaag(email)) ? await papiSeintje("cursus-aanvraag") : "overgeslagen";
-        await mail(papiRegel(papi));
-      })()
-    );
+    context.waitUntil(papiOpAchtergrond(email, bedrijf, tuesdayLink, "cursus-aanvraag"));
     return json(200, { ok: true, tuesday });
   }
 
   // Geen Tuesday: de mail is het vangnet. Mislukt die ook, dan mag de bezoeker opnieuw.
-  if (!(await mail())) {
+  if (!mailOk) {
     await vergeet(id);
     return json(502, { error: "mail_failed" });
   }
