@@ -164,6 +164,13 @@ export default function CookieVerklaringPage() {
                       <td className="p-3 align-top">Onthoudt tot hoever je de video op de hub bekeek (een percentage), voor het formulier.</td>
                       <td className="p-3 align-top">Tot je het tabblad sluit</td>
                     </tr>
+                    <tr className="border-t">
+                      <td className="p-3 align-top font-mono text-xs">finit_hub_bezoek</td>
+                      <td className="p-3 align-top">Session storage</td>
+                      <td className="p-3 align-top">finitsolutions.be</td>
+                      <td className="p-3 align-top">Een willekeurig nummer zodat een herladen pagina niet opnieuw als bezoek telt (anonieme bezoektelling op de hub).</td>
+                      <td className="p-3 align-top">Tot je het tabblad sluit</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

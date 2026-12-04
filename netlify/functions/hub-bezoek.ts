@@ -10,20 +10,17 @@
  * Geen IP-adres, geen user-agent, geen link, en we loggen de inhoud niet.
  *
  * Opslag: store van de kijkmeting, sleutel "bezoek/JJJJ-MM-DD/<id>" (lib/vsl-meting-opslag.ts).
- * Een tweede keer hetzelfde id overschrijft gewoon (telt één keer).
+ * Een tweede keer hetzelfde id (herladen of taalwissel in hetzelfde tabblad, of het teken van leven) werkt
+ * hetzelfde bezoek bij: het telt één keer. Sinds 4/12: `echt` = de bezoeker scrolde, tikte of had de pagina
+ * 5 s in beeld (robots sturen niets meer). `tijd` blijft het eerste moment.
  */
 import { DAG, UUID, dagMagNieuw, kijkStore, type Bezoek } from "../../lib/vsl-meting-opslag";
+import { linkNaam } from "../../lib/linknaam";
 
 function leeg(status: number) {
   return new Response(null, { status });
 }
 
-/** Adnaam of campagnenaam uit de link: letters, cijfers, - _ . / en spaties, max. 80 tekens. */
-function naam(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const s = v.replace(/[^A-Za-z0-9_. /-]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
-  return s || null;
-}
 
 function schoon(v: unknown, max: number): string {
   return typeof v === "string" ? v.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max) : "";
@@ -44,17 +41,26 @@ export default async (req: Request) => {
   const apparaat = body.apparaat === "gsm" ? "gsm" : body.apparaat === "desktop" ? "desktop" : null;
   if (!id || !dag || !apparaat || !dagMagNieuw(dag)) return leeg(400);
 
+  const store = kijkStore();
+  const sleutel = `bezoek/${dag}/${id}`;
+  let oud: Bezoek | null = null;
+  try {
+    oud = (await store.get(sleutel, { type: "json" })) as Bezoek | null;
+  } catch {
+    oud = null;
+  }
   const bezoek: Bezoek = {
     bron: schoon(body.bron, 40) || "direct",
     reel: schoon(body.reel, 12).toUpperCase() || null,
     apparaat,
     taal: body.taal === "en" ? "en" : "nl",
-    ad: naam(body.ad),
-    campagne: naam(body.campagne),
-    tijd: new Date().toISOString(),
+    ad: oud?.ad ?? linkNaam(body.ad),
+    campagne: oud?.campagne ?? linkNaam(body.campagne),
+    echt: oud?.echt === true || body.echt === true,
+    tijd: oud?.tijd ?? new Date().toISOString(),
   };
   try {
-    await kijkStore().setJSON(`bezoek/${dag}/${id}`, bezoek);
+    await store.setJSON(sleutel, bezoek);
     return leeg(204);
   } catch (e) {
     console.error("hub-bezoek: opslaan mislukt", e instanceof Error ? e.name : "");

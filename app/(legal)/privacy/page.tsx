@@ -293,7 +293,8 @@ Gerechtvaardigd belang van Finit Solutions om zich met een vlot functionerende w
                 seconde, de lengte van de video, het soort toestel (gsm of computer), via welk kanaal u kwam en of daarna het
                 formulier verstuurd werd. Op dezelfde manier tellen we elk bezoek aan de hub: alleen de dag, het
                 kanaal, het soort toestel, de taal en, als u via een advertentie kwam, welke advertentie (dat staat in de
-                link van de advertentie). We bewaren daarbij geen IP-adres en niets dat naar u als persoon leidt. Verstuurt u
+                link van de advertentie). Een bezoek telt pas echt als u scrolt, tikt of de pagina enkele seconden bekijkt;
+                robots tellen niet mee. We bewaren daarbij geen IP-adres en niets dat naar u als persoon leidt. Verstuurt u
                 een formulier op onze website, dan sturen we samen met uw aanvraag mee via welk kanaal u kwam en de eerste
                 link van uw bezoek, waaruit blijkt via welke post of advertentie u bij ons terechtkwam. Op de hub sturen we
                 ook mee tot hoever u de video in dat bezoek bekeek. Dat onthoudt de website alleen zolang uw tabblad open
