@@ -41,9 +41,10 @@ export async function mailNaarContact(
         sender: { name: "Finit website", email: FROM_EMAIL },
         to: ONTVANGERS,
         // Antwoorden gaat rechtstreeks naar de lead.
-        ...(m.antwoordAan ? { replyTo: { email: m.antwoordAan.email, name: m.antwoordAan.naam } } : {}),
-        subject: m.onderwerp,
-        htmlContent: m.html,
+        // Geen { of } naar Brevo, ook niet in onderwerp of naam (zie esc hieronder).
+        ...(m.antwoordAan ? { replyTo: { email: m.antwoordAan.email, name: zonderAccoladesTekst(m.antwoordAan.naam) } } : {}),
+        subject: zonderAccoladesTekst(m.onderwerp),
+        htmlContent: zonderAccoladesHtml(m.html),
       }),
     });
     if (!res.ok) {
@@ -64,9 +65,31 @@ export async function mailNaarContact(
   }
 }
 
-/** Alles wat de bezoeker intypt komt in de mail: escapen houdt de HTML heel. */
+/**
+ * Alles wat de bezoeker intypt komt in de mail: escapen houdt de HTML heel. Ook { en }: Brevo leest
+ * htmlContent als sjabloon, en een `{{` (bv. in een kapotte utm van een advertentie, 4/12) laat de mail
+ * bij Brevo stranden ("'}}' expected"), terwijl de API eerst gewoon 201 antwoordt.
+ */
 export function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/\{/g, "&#123;")
+    .replace(/\}/g, "&#125;");
+}
+
+/**
+ * Vangnet voor Brevo's sjabloontaal, op de hele mail: geen enkele { of } mag Brevo bereiken.
+ * In de HTML worden ze entiteiten (onze eigen opmaak gebruikt geen accolades); in het onderwerp en de
+ * naam (platte tekst, daar toont een entiteit zich letterlijk) worden het gewone haakjes.
+ */
+export function zonderAccoladesHtml(html: string): string {
+  return html.replace(/\{/g, "&#123;").replace(/\}/g, "&#125;");
+}
+export function zonderAccoladesTekst(s: string): string {
+  return s.replace(/\{/g, "(").replace(/\}/g, ")");
 }
 
 /** De regel over de PAPI onderaan de mail. */

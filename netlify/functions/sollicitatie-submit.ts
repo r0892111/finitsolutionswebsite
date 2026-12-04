@@ -26,6 +26,8 @@
 import type { Handler, HandlerEvent } from "@netlify/functions";
 import { BIJLAGEN, extensie, isStudent, PROFIELEN, vindVacature, type Profiel } from "../../lib/vacatures";
 import { naarTuesday, TUESDAY } from "../../lib/tuesday";
+// Escapen houdt de HTML heel, ook { en } (Brevo leest de mail als sjabloon, zie lib/brevo-mail.ts).
+import { esc, zonderAccoladesHtml, zonderAccoladesTekst } from "../../lib/brevo-mail";
 
 // Vacature op de site → groep op het bord Applications, op het vaste id van de groep (nooit de naam:
 // een groep mag vrij hernoemd worden, en een onbekende naam belandt zonder foutmelding in de eerste
@@ -93,10 +95,6 @@ function leesLink(v: unknown): string {
   }
 }
 
-// Alles wat de bezoeker intypt komt in de mail; escapen houdt de HTML heel.
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 export const handler: Handler = async (event: HandlerEvent) => {
   if (event.httpMethod !== "POST") return json(405, { error: "method_not_allowed" });
@@ -197,9 +195,10 @@ export const handler: Handler = async (event: HandlerEvent) => {
         sender: { name: "Finit website", email: FROM_EMAIL },
         to: [{ email: TO_EMAIL }],
         // Antwoorden gaat rechtstreeks naar de kandidaat.
-        replyTo: { email, name: naam },
-        subject: `Sollicitatie: ${vacature.titel} – ${naam}`,
-        htmlContent: html,
+        // Geen { of } naar Brevo (sjabloontaal, zie lib/brevo-mail.ts).
+        replyTo: { email, name: zonderAccoladesTekst(naam) },
+        subject: zonderAccoladesTekst(`Sollicitatie: ${vacature.titel} – ${naam}`),
+        htmlContent: zonderAccoladesHtml(html),
         ...(bijlagen.length ? { attachment: bijlagen } : {}),
       }),
     });

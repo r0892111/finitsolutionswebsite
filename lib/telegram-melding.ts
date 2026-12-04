@@ -48,13 +48,17 @@ export interface LeadMelding {
   mail: boolean; // nam Brevo de mail naar contact@ aan?
 }
 
-/** De tekst van de melding: platte tekst, een paar korte regels, zonder persoonsgegevens. */
+/**
+ * De tekst van de melding: platte tekst (sendMessage zonder parse_mode, dus geen opmaak die kan
+ * breken), een paar korte regels, zonder persoonsgegevens en zonder ruwe utm's: enkel het label
+ * van de bron en het domein van het bedrijf.
+ */
 export function leadMeldingTekst(m: LeadMelding): string {
   const regels = [`${m.soort} via de website: ${m.bedrijf || "privé-mailadres"}`, `Bron: ${m.bron || "onbekend"}`];
   if (m.tuesday === "ok") regels.push(`Tuesday: ${m.link}`);
   if (m.tuesday === "ok" && !m.mail) regels.push("Mail: MISLUKT. De gegevens staan in Tuesday.");
   if (m.tuesday !== "ok" && m.mail) regels.push("Tuesday: item aanmaken MISLUKT. De gegevens staan in de mail; zet de lead manueel in Tuesday.");
   if (m.tuesday !== "ok" && !m.mail) regels.push("Tuesday en mail MISLUKT: de bezoeker kreeg een foutmelding en kan opnieuw versturen. Kijk de Netlify-log na.");
-  if (m.tuesday === "ok" && m.mail) regels.push("Mail: vertrokken.");
+  if (m.tuesday === "ok" && m.mail) regels.push("Mail: aangenomen door Brevo.");
   return regels.join("\n");
 }
