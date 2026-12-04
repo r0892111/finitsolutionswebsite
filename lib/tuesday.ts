@@ -62,10 +62,26 @@ function zonderMetaAdsLabel(body: unknown): unknown {
   return { ...b, values: { ...b.values, bron: "Other" } };
 }
 
+/** Het adres van een item in Tuesday: het bord met het zijpaneel van het item open. */
+export function tuesdayItemLink(pad: string, id: number | null): string {
+  const bord = /^\/boards\/(\d+)\//.exec(pad)?.[1];
+  if (!bord) return "https://crm.finitsolutions.be/";
+  return `https://crm.finitsolutions.be/b/${bord}${id ? `?item=${id}` : ""}`;
+}
+
 /** POST naar Tuesday. "off" zonder sleutel; nooit een uitzondering. `wie` staat in de log. */
 export async function naarTuesday(pad: string, body: unknown, wie: string): Promise<TuesdayStatus> {
+  return (await naarTuesdayMetId(pad, body, wie)).status;
+}
+
+/** Zoals naarTuesday, met het id van het nieuwe item (null als Tuesday het niet teruggaf). */
+export async function naarTuesdayMetId(
+  pad: string,
+  body: unknown,
+  wie: string
+): Promise<{ status: TuesdayStatus; id: number | null }> {
   const sleutel = tuesdaySleutel();
-  if (!sleutel) return "off";
+  if (!sleutel) return { status: "off", id: null };
   const timer = new AbortController();
   const timeout = setTimeout(() => timer.abort(), TIMEOUT_MS);
   const stuur = (inhoud: unknown) =>
@@ -86,12 +102,15 @@ export async function naarTuesday(pad: string, body: unknown, wie: string): Prom
     }
     if (!res.ok) {
       console.error(`${wie}: Tuesday gaf status`, res.status);
-      return "failed";
+      return { status: "failed", id: null };
     }
-    return "ok";
+    // Het item staat er; het id is enkel voor de link in de melding, dus een vreemd antwoord geeft null.
+    const item = (await res.json().catch(() => null)) as { id?: unknown } | null;
+    const id = typeof item?.id === "number" && Number.isSafeInteger(item.id) ? item.id : null;
+    return { status: "ok", id };
   } catch (err) {
     console.error(`${wie}: Tuesday niet bereikt`, err instanceof Error ? err.name : "onbekende fout");
-    return "failed";
+    return { status: "failed", id: null };
   } finally {
     clearTimeout(timeout);
   }
