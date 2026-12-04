@@ -15,6 +15,7 @@
  * (consistency "strong") dat we voor het samenvoegen nodig hebben.
  */
 import { DAG, UUID, dagMagNieuw, kijkStore, type Kijkbeurt } from "../../lib/vsl-meting-opslag";
+import { linkNaam } from "../../lib/linknaam";
 
 function leeg(status: number) {
   return new Response(null, { status });
@@ -63,6 +64,8 @@ export default async (req: Request) => {
       duur_s: duur ?? oud?.duur_s ?? null,
       bron: oud?.bron ?? (schoon(body.bron, 40) || "direct"),
       reel: oud?.reel ?? (schoon(body.reel, 12).toUpperCase() || null),
+      ad: oud?.ad ?? linkNaam(body.ad),
+      campagne: oud?.campagne ?? linkNaam(body.campagne),
       apparaat: oud?.apparaat ?? apparaat,
       kwaliteit: schoon(body.kwaliteit, 10) || oud?.kwaliteit || null,
       hervat: oud?.hervat ?? body.hervat === true,

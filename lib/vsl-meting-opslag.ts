@@ -31,6 +31,9 @@ export interface Kijkbeurt {
   apparaat: "gsm" | "desktop";
   kwaliteit: string | null;
   hervat: boolean;
+  /** Sinds 4/12: welke advertentie en campagne (uit de link), zodat testen (TEST-…) weg te laten zijn. */
+  ad?: string | null;
+  campagne?: string | null;
   /** Tijdstip van de eerste en de laatste hartslag (ISO). */
   start: string;
   laatst: string;
@@ -46,6 +49,8 @@ export interface Bezoek {
   ad: string | null;
   /** Welke campagne (utm_campaign), of null. */
   campagne: string | null;
+  /** Sinds 4/12: true = een mens met een teken van leven (scroll, tik of 5 s in beeld). Ontbreekt bij oudere rijen. */
+  echt?: boolean;
   /** Tijdstip van het bezoek (ISO). */
   tijd: string;
 }

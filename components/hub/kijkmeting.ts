@@ -12,6 +12,7 @@
  * vóór het versturen: taal wisselen, even weg en terug, een in-app browser die herlaadt.
  */
 import { VSL } from "./video";
+import { leesHerkomst } from "@/lib/herkomst";
 
 const URL_METING = "/api/vsl-meting";
 const ELKE_MS = 5000;
@@ -30,6 +31,8 @@ interface Kijkbeurt {
   bron: string;
   reel: string;
   apparaat: "gsm" | "desktop";
+  ad: string;
+  campagne: string;
   laatstVerstuurd: number;
   verstuurdTot: number;
 }
@@ -93,6 +96,8 @@ function stuur(viaBaken = false) {
     apparaat: k.apparaat,
     kwaliteit: k.kwaliteit,
     hervat: k.hervat,
+    ad: k.ad,
+    campagne: k.campagne,
   });
   try {
     if (viaBaken && navigator.sendBeacon) {
@@ -124,6 +129,7 @@ export function startKijkbeurt(o: { start: number; hervat: boolean; bron: string
     bron: o.bron,
     reel: o.reel,
     apparaat: apparaat(),
+    ...advertentie(),
     laatstVerstuurd: 0,
     verstuurdTot: -1,
   };
@@ -170,31 +176,109 @@ export function kijkbeurtVoorFormulier(): { id: string; dag: string; procent: nu
   return { id: k.id, dag: k.dag, procent: kijkProcent() ?? 0 };
 }
 
+/** Adnaam en campagne uit de eerste link van het bezoek (utm_content, utm_campaign). */
+function advertentie(): { ad: string; campagne: string } {
+  try {
+    const h = leesHerkomst();
+    return { ad: h.utm_content, campagne: h.utm_campaign };
+  } catch {
+    return { ad: "", campagne: "" };
+  }
+}
+
+/** Robots (de beoordeling van Meta, zoekmachines, testbrowsers) tellen niet als bezoek. Enkel in de browser bekeken, niet bewaard. */
+function isRobot(): boolean {
+  try {
+    if (navigator.webdriver) return true;
+    return /bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|facebookcatalog|headless|lighthouse|pagespeed|preview/i.test(navigator.userAgent);
+  } catch {
+    return false;
+  }
+}
+
+const SLEUTEL_BEZOEK = "finit_hub_bezoek";
+const LEVEN_MS = 5000;
 let bezoekGemeld = false;
 
-/**
- * Eén anoniem merkje per bezoek aan de hub (sinds 3/12), via /api/hub-bezoek. Geen cookie en geen
- * opslag: zo tellen we ook de bezoekers uit een advertentie die de cookiebanner negeren of
- * weigeren. Alleen kanaal, reel, gsm/desktop, taal en de advertentie uit de link (utm_content,
- * utm_campaign); het id is willekeurig en eenmalig.
- */
-export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en"; ad?: string; campagne?: string }) {
-  if (bezoekGemeld) return;
-  bezoekGemeld = true;
-  const body = JSON.stringify({
-    id: nieuwId(),
-    dag: new Date().toISOString().slice(0, 10),
-    bron: o.bron,
-    reel: o.reel,
-    apparaat: apparaat(),
-    taal: o.taal,
-    ad: o.ad ?? "",
-    campagne: o.campagne ?? "",
-  });
+interface BezoekMerkje {
+  id: string;
+  dag: string;
+  echt: boolean;
+}
+
+function leesMerkje(): BezoekMerkje | null {
+  try {
+    const m = JSON.parse(window.sessionStorage.getItem(SLEUTEL_BEZOEK) ?? "null") as BezoekMerkje | null;
+    return m && typeof m.id === "string" && typeof m.dag === "string" ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+function bewaarMerkje(m: BezoekMerkje) {
+  try {
+    window.sessionStorage.setItem(SLEUTEL_BEZOEK, JSON.stringify(m));
+  } catch {
+    /* geen opslag: dan telt een herlading opnieuw */
+  }
+}
+
+function stuurBezoek(body: string) {
   try {
     if (navigator.sendBeacon && navigator.sendBeacon("/api/hub-bezoek", new Blob([body], { type: "application/json" }))) return;
     void fetch("/api/hub-bezoek", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
   } catch {
     /* meten mag nooit iets breken */
   }
+}
+
+/**
+ * Eén anoniem merkje per bezoek aan de hub, via /api/hub-bezoek. Geen cookie: zo tellen we ook de
+ * bezoekers uit een advertentie die de cookiebanner negeren of weigeren. Alleen kanaal, reel, gsm/desktop,
+ * taal en de advertentie uit de link (utm_content, utm_campaign).
+ * Sinds 4/12: robots sturen niets; één id per tabblad (sessionStorage), zodat herladen of van taal wisselen
+ * niet opnieuw telt; en een tweede melding `echt: true` zodra de bezoeker scrolt, tikt of de pagina 5 s in
+ * beeld heeft.
+ */
+export function meldBezoek(o: { bron: string; reel: string; taal: "nl" | "en"; ad?: string; campagne?: string }) {
+  if (bezoekGemeld || isRobot()) return;
+  bezoekGemeld = true;
+  const bestaand = leesMerkje();
+  const merkje: BezoekMerkje = bestaand ?? { id: nieuwId(), dag: new Date().toISOString().slice(0, 10), echt: false };
+  const lijf = (echt: boolean) =>
+    JSON.stringify({
+      id: merkje.id,
+      dag: merkje.dag,
+      bron: o.bron,
+      reel: o.reel,
+      apparaat: apparaat(),
+      taal: o.taal,
+      ad: o.ad ?? "",
+      campagne: o.campagne ?? "",
+      echt,
+    });
+  if (!bestaand) {
+    bewaarMerkje(merkje);
+    stuurBezoek(lijf(false));
+  }
+  if (merkje.echt) return;
+
+  // Teken van leven: scroll, tik, toets, of 5 s met de pagina in beeld.
+  let inBeeld = 0;
+  let klaar = false;
+  const timer = window.setInterval(() => {
+    if (document.visibilityState === "visible") inBeeld += 500;
+    if (inBeeld >= LEVEN_MS) leeft();
+  }, 500);
+  const opties = { capture: true, passive: true } as const;
+  function leeft() {
+    if (klaar) return;
+    klaar = true;
+    window.clearInterval(timer);
+    ["scroll", "pointerdown", "keydown", "touchstart"].forEach((e) => document.removeEventListener(e, leeft, opties));
+    merkje.echt = true;
+    bewaarMerkje(merkje);
+    stuurBezoek(lijf(true));
+  }
+  ["scroll", "pointerdown", "keydown", "touchstart"].forEach((e) => document.addEventListener(e, leeft, opties));
 }
