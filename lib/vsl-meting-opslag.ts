@@ -7,7 +7,8 @@
  * (de dag waarop de kijkbeurt begon, in UTC), zodat we per periode kunnen lijsten.
  * Een verstuurd formulier krijgt een eigen merkje "formulier/JJJJ-MM-DD/<id>"
  * (zo kan een late hartslag het nooit overschrijven). Elk bezoek aan de hub krijgt een
- * anoniem merkje "bezoek/JJJJ-MM-DD/<id>" (hub-bezoek, sinds 3/12). De cijferpagina bewaart haar
+ * anoniem merkje "bezoek/JJJJ-MM-DD/<id>" (hub-bezoek, sinds 3/12), elk pad door een stapformulier
+ * "pad/JJJJ-MM-DD/<id>" (formulier-pad, sinds 7/12). De cijferpagina bewaart haar
  * samengetelde resultaat even onder "cache/…".
  *
  * Let op: "strong consistency" (altijd de verse waarde lezen) werkt alleen in
@@ -54,6 +55,41 @@ export interface Bezoek {
   /** Tijdstip van het bezoek (ISO). */
   tijd: string;
 }
+
+/**
+ * Het pad door een stapformulier (formulier-pad, sinds 7/12). Alleen tellers en namen van velden:
+ * geen antwoorden, geen IP, geen user-agent.
+ */
+export interface Pad {
+  formulier: "hub" | "cursus";
+  bron: string;
+  reel: string | null;
+  apparaat: "gsm" | "desktop";
+  ad: string | null;
+  campagne: string | null;
+  /** Het formulier kwam in beeld. */
+  gezien: boolean;
+  /** De verste vraag die getoond werd (1 = de eerste; 0 = nog niets) en hoeveel vragen het formulier telt. */
+  stap: number;
+  totaal: number;
+  /** De korte namen van de vragen in volgorde ("rol", "grootte", …). */
+  vragen?: string[];
+  /** Namen van de velden van de laatste stap die ingevuld werden, en die bij versturen niet klopten. */
+  velden: string[];
+  fouten: string[];
+  verstuurd: boolean;
+  /** Er werd op een knop naar het formulier getikt. */
+  cta: boolean;
+  /** Tot hoeveel procent de video in dit bezoek bekeken werd (null = niet gekeken). */
+  video: number | null;
+  /** Na hoeveel seconden (sinds het openen van de pagina) de aanvraag verstuurd werd. */
+  na_s: number | null;
+  tijd: string;
+  laatst: string;
+}
+
+/** Wat Tuesday per pad krijgt: het pad plus de dag, zonder id. */
+export type Padrij = Pad & { dag: string };
 
 /** Wat de cijferpagina per bezoek krijgt: het bezoek plus de dag, zonder id. */
 export type Bezoekrij = Bezoek & { dag: string };

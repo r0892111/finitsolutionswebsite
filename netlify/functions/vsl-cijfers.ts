@@ -1,7 +1,8 @@
 /**
  * GET /api/vsl-cijfers?dagen=30  met header x-hub-sleutel  (via de redirect in netlify.toml)
  *
- * De kijkbeurten en de anonieme bezoeken aan de hub (sinds 3/12) van de gekozen periode (zonder id) voor de interne pagina
+ * De kijkbeurten, de anonieme bezoeken aan de hub (sinds 3/12) en de paden door de stapformulieren (sinds 7/12)
+ * van de gekozen periode (zonder id) voor de interne pagina
  * /hub/cijfers/. De pagina rekent zelf de retentie, de afhaakpunten en de filters
  * uit. Het resultaat blijft 5 minuten bewaard onder "cache/<dagen>" (&vers=1 slaat
  * dat over), zodat herladen niet telkens alle kijkbeurten opnieuw leest.
@@ -17,7 +18,7 @@
  * Nieuwe functievorm (export default), zodat het verse lezen (consistency "strong") werkt.
  */
 import { timingSafeEqual } from "node:crypto";
-import { DAG, kijkStore, type Bezoek, type Bezoekrij, type Kijkbeurt, type Kijkrij } from "../../lib/vsl-meting-opslag";
+import { DAG, kijkStore, type Bezoek, type Bezoekrij, type Kijkbeurt, type Kijkrij, type Pad, type Padrij } from "../../lib/vsl-meting-opslag";
 
 const HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const CACHE_MS = 5 * 60 * 1000;
@@ -66,14 +67,16 @@ export default async (req: Request) => {
     const store = kijkStore();
     const cacheSleutel = `cache/${dagen}`;
     if (q.get("vers") !== "1") {
-      const cache = (await store.get(cacheSleutel, { type: "json" })) as { t: number; rijen: Kijkrij[]; bezoeken?: Bezoekrij[] } | null;
-      if (cache && Date.now() - cache.t < CACHE_MS) return json(200, { rijen: cache.rijen, bezoeken: cache.bezoeken ?? [], cache: true });
+      const cache = (await store.get(cacheSleutel, { type: "json" })) as { t: number; rijen: Kijkrij[]; bezoeken?: Bezoekrij[]; paden?: Padrij[] } | null;
+      // Een cache van vóór de formulierpaden (7/12) heeft geen `paden`: dan opnieuw lezen in plaats van "geen".
+      if (cache && Array.isArray(cache.paden) && Date.now() - cache.t < CACHE_MS) return json(200, { rijen: cache.rijen, bezoeken: cache.bezoeken ?? [], paden: cache.paden, cache: true });
     }
 
     // Kijkbeurten "JJJJ-MM-DD/<id>" vanaf de eerste dag van de periode, en de
     // formuliermerkjes "formulier/JJJJ-MM-DD/<id>".
     const sleutels: string[] = [];
     const bezoekSleutels: string[] = [];
+    const padSleutels: string[] = [];
     const formulieren = new Set<string>();
     for await (const pagina of store.list({ paginate: true })) {
       for (const b of pagina.blobs) {
@@ -84,6 +87,11 @@ export default async (req: Request) => {
         if (b.key.startsWith("bezoek/")) {
           const d = b.key.slice(7, 17);
           if (DAG.test(d) && d >= vanaf) bezoekSleutels.push(b.key);
+          continue;
+        }
+        if (b.key.startsWith("pad/")) {
+          const d = b.key.slice(4, 14);
+          if (DAG.test(d) && d >= vanaf) padSleutels.push(b.key);
           continue;
         }
         const dag = b.key.slice(0, 10);
@@ -113,8 +121,20 @@ export default async (req: Request) => {
       stuk.forEach((r) => r && bezoeken.push(r));
     }
 
-    await store.setJSON(cacheSleutel, { t: Date.now(), rijen, bezoeken });
-    return json(200, { rijen, bezoeken, cache: false });
+    // De paden door de stapformulieren (formulier-pad, sinds 7/12), zonder id.
+    const paden: Padrij[] = [];
+    for (let i = 0; i < padSleutels.length; i += TEGELIJK) {
+      const stuk = await Promise.all(
+        padSleutels.slice(i, i + TEGELIJK).map(async (k) => {
+          const w = (await store.get(k, { type: "json" })) as Pad | null;
+          return w ? { ...w, dag: k.slice(4, 14) } : null;
+        })
+      );
+      stuk.forEach((r) => r && paden.push(r));
+    }
+
+    await store.setJSON(cacheSleutel, { t: Date.now(), rijen, bezoeken, paden });
+    return json(200, { rijen, bezoeken, paden, cache: false });
   } catch (e) {
     console.error("vsl-cijfers: lezen mislukt", e instanceof Error ? e.name : "");
     return json(502, { error: "opslag" });

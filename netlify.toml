@@ -124,6 +124,13 @@
   status = 200
   force = true
 
+# Anoniem pad door de stapformulieren (hub, cursus), geen cookie, sinds 7/12.
+[[redirects]]
+  from = "/api/formulier-pad"
+  to = "/.netlify/functions/formulier-pad"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/vsl-cijfers"
   to = "/.netlify/functions/vsl-cijfers"

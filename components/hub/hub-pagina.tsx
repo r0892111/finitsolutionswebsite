@@ -46,6 +46,7 @@ import { StapFormulier } from "./stap-formulier";
 import { VSL, VSL_EN } from "./video";
 import { VslSpeler } from "./vsl-speler";
 import { meldBezoek } from "./kijkmeting";
+import { meldPad } from "@/lib/formulier-pad";
 
 const REELS = new Set(leesLijst(lokaleLijst).map((r) => r.reel?.toUpperCase()).filter(Boolean));
 const ACCENT = "text-[#2F55C4]";
@@ -158,6 +159,7 @@ export function HubPagina({ start, taal = "nl" }: { start?: "resources"; taal?: 
         window.scrollTo({ top: Math.max(0, top), behavior: zacht ? "smooth" : "auto" });
       }
       pushEvent("hub_menu", { ...meta, doel: "gesprek", via });
+      meldPad("hub", { bron: meta.bron, reel: meta.reel, cta: true });
     },
     [meta]
   );
