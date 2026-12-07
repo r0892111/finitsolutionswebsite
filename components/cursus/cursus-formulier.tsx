@@ -20,6 +20,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { EMAIL_RE, telefoonOk } from "@/lib/contact-velden";
 import { websiteOk } from "@/lib/cursus-aanvraag";
+import { meldPad, padInBeeld, padVeldVerlaten } from "@/lib/formulier-pad";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { kijkProcent, kijkbeurtVoorFormulier } from "@/components/hub/kijkmeting";
 import { vetStukken } from "@/components/hub/copy";
@@ -86,9 +87,15 @@ export function CursusFormulier({ meta = {}, kopId }: { meta?: Record<string, st
   const laatste = stap === VRAGEN.length - 1;
   const zet = (veld: Veld) => (v: string) => setGegevens((g) => ({ ...g, [veld]: v }));
 
+  // Anoniem pad (lib/formulier-pad.ts): het formulier kwam in beeld, met de eerste vraag.
+  const padBron = meta.bron ?? "";
+  const padReel = meta.reel ?? "";
+  useEffect(() => padInBeeld("cursus", kader.current, { bron: padBron, reel: padReel, stap: 1, vragen: VRAGEN.map((v) => v.id) }), [padBron, padReel]);
+
   const naarStap = (n: number) => {
     setStap(n);
     pushEvent("cursus_form_stap", { ...meta, stap: String(n + 1) });
+    meldPad("cursus", { bron: padBron, reel: padReel, gezien: true, stap: n + 1, vragen: VRAGEN.map((v) => v.id), video: kijkProcent() });
     // Op een gsm de vraag weer bovenaan zetten als ze uit beeld zou vallen.
     const top = kader.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) kader.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -136,6 +143,7 @@ export function CursusFormulier({ meta = {}, kopId }: { meta?: Record<string, st
     const eerste = VELDEN.find((v) => nuFout[v]);
     if (eerste) {
       setGeprobeerd(true);
+      meldPad("cursus", { fouten: Object.keys(nuFout) });
       const veld = document.getElementById(`${id}-${eerste}`);
       veld?.focus({ preventScroll: true });
       veld?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -181,6 +189,7 @@ export function CursusFormulier({ meta = {}, kopId }: { meta?: Record<string, st
       bescherming.naVersturen(true);
       setStatus("klaar");
       pushEvent("form_submitted", { ...meta, location: "cursus" });
+      meldPad("cursus", { verstuurd: true, video: kijkProcent() });
     } catch {
       bescherming.naVersturen(false);
       setStatus("fout");
@@ -226,7 +235,7 @@ export function CursusFormulier({ meta = {}, kopId }: { meta?: Record<string, st
       </div>
 
       {/* Op de gegevensstap controleren we zelf (noValidate), op de andere stappen doet de browser het. */}
-      <form onSubmit={verstuur} noValidate={vraag.soort === "gegevens"} className="px-5 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-6" aria-labelledby={`${id}-vraag`}>
+      <form onSubmit={verstuur} onBlur={(e) => padVeldVerlaten("cursus", e.target)} noValidate={vraag.soort === "gegevens"} className="px-5 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-6" aria-labelledby={`${id}-vraag`}>
         <div className="flex min-h-[2.25rem] items-center justify-between gap-3 text-[0.875rem] text-[#6C7590]">
           {stap > 0 ? (
             <button

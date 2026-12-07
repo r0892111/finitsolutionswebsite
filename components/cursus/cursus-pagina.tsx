@@ -24,6 +24,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { Onder } from "@/components/home/ui";
 import { TwijfelsLijst } from "@/components/hub/twijfels-lijst";
 import { VslSpeler } from "@/components/hub/vsl-speler";
+import { meldPad } from "@/lib/formulier-pad";
 import { pushEvent } from "@/lib/analytics";
 import { CURSUS } from "./copy";
 import { CursusFormulier } from "./cursus-formulier";
@@ -94,6 +95,7 @@ export function CursusPagina() {
         window.scrollTo({ top: Math.max(0, top), behavior: zacht ? "smooth" : "auto" });
       }
       pushEvent("cursus_menu", { ...meta, doel: "gesprek", via });
+      meldPad("cursus", { bron: meta.bron, reel: meta.reel, cta: true });
     },
     [meta]
   );

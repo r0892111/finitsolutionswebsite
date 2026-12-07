@@ -294,7 +294,12 @@ Gerechtvaardigd belang van Finit Solutions om zich met een vlot functionerende w
                 formulier verstuurd werd. Op dezelfde manier tellen we elk bezoek aan de hub: alleen de dag, het
                 kanaal, het soort toestel, de taal en, als u via een advertentie kwam, welke advertentie (dat staat in de
                 link van de advertentie). Een bezoek telt pas echt als u scrolt, tikt of de pagina enkele seconden bekijkt;
-                robots tellen niet mee. We bewaren daarbij geen IP-adres en niets dat naar u als persoon leidt. Verstuurt u
+                robots tellen niet mee. Bij de formulieren met meerdere vragen (op de hub en op de cursuspagina) tellen we
+                op dezelfde manier tot welke vraag bezoekers komen: of het formulier in beeld kwam, de verste vraag, of
+                het verstuurd werd, welke velden van de laatste stap ingevuld werden of een foutmelding gaven (alleen de
+                naam van het veld, nooit wat u invulde), of u op een knop naar het formulier tikte, tot hoever de video
+                bekeken werd en na hoeveel tijd het formulier verstuurd werd. Die telling staat los van uw aanvraag
+                en is er niet aan gekoppeld. We bewaren daarbij geen IP-adres en niets dat naar u als persoon leidt. Verstuurt u
                 een formulier op onze website, dan sturen we samen met uw aanvraag mee via welk kanaal u kwam en de eerste
                 link van uw bezoek, waaruit blijkt via welke post of advertentie u bij ons terechtkwam. Op de hub sturen we
                 ook mee tot hoever u de video in dat bezoek bekeek. Dat onthoudt de website alleen zolang uw tabblad open
