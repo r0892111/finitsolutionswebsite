@@ -83,7 +83,7 @@ export const HUB_EN: HubTekst = {
         soort: "keuze",
         vraag: "How many people **work at your company?**",
         label: "Aantal mensen",
-        opties: ["1 to 9", "10 to 49", "50 to 249", "250 or more"],
+        opties: ["1 to 5", "6 to 10", "11 to 20", "21 to 50", "51 to 100", "More than 100"],
       },
       {
         id: "tijd",

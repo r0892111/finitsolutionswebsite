@@ -113,7 +113,9 @@ export const HUB = {
         soort: "keuze",
         vraag: "Met hoeveel mensen **werken jullie?**",
         label: "Aantal mensen",
-        opties: ["1 tot 9", "10 tot 49", "50 tot 249", "250 of meer"],
+        // Fijnere indeling (Alex, 10/12). De kolom "Team size" in Tuesday kent enkel de vier oude antwoorden:
+        // het antwoord staat daarom in het bericht van de lead (netlify/functions/contact-submit.ts).
+        opties: ["1 tot 5", "6 tot 10", "11 tot 20", "21 tot 50", "51 tot 100", "Meer dan 100"],
       },
       {
         id: "tijd",

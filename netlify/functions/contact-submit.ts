@@ -107,6 +107,9 @@ const TIJD_IN_TUESDAY: readonly string[] = [
   "Iets anders",
 ];
 
+/** De keuzelijst van de kolom "Team size" in Tuesday: de antwoorden van het formulier tot 10/12. Een ander label weigert Tuesday. */
+const GROOTTE_IN_TUESDAY: readonly string[] = ["1 tot 9", "10 tot 49", "50 tot 249", "250 of meer"];
+
 /** "Meeste tijd": één antwoord (oud formulier) of een lijst (sinds 10/12); alleen antwoorden uit een vaste lijst, zonder dubbels. */
 function tijdKeuzes(v: unknown): string[] {
   const ruw = Array.isArray(v) ? v : [v];
@@ -160,7 +163,8 @@ function leesHub(v: unknown): HubVelden | null {
     reel: slug(h.reel, 12).toUpperCase(),
     vslProcent: procent,
     rol: keuze(pickStr(h.rol, 120), "rol"),
-    grootte: keuze(pickStr(h.grootte, 120), "grootte"),
+    // Een antwoord van het formulier van nu, of (de pagina stond nog open) een van de vier oude.
+    grootte: keuze(pickStr(h.grootte, 120), "grootte") || (GROOTTE_IN_TUESDAY.includes(pickStr(h.grootte, 120)) ? pickStr(h.grootte, 120) : ""),
     meesteTijd: tijdKeuzes(h.meeste_tijd),
     eerst: pickStr(h.eerst, 3000),
     pagina: eigenPagina(pagina),
@@ -270,11 +274,15 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (hub.reel) values.reel = hub.reel;
     if (hub.rol) values.contact_role = hub.rol;
     if (bedrijfswebsite) values.website = /^https?:\/\//i.test(bedrijfswebsite) ? bedrijfswebsite : `https://${bedrijfswebsite}`;
-    if (hub.grootte) values.grootte = hub.grootte;
+    // Zoals "meeste tijd": alleen een antwoord uit de keuzelijst van Tuesday gaat naar de kolom, de rest staat in het bericht.
+    const grootteInKolom = GROOTTE_IN_TUESDAY.includes(hub.grootte);
+    if (hub.grootte && grootteInKolom) values.grootte = hub.grootte;
+    const grootteRegel = hub.grootte && !grootteInKolom ? `Aantal mensen: ${hub.grootte}` : "";
     // De kolom is een keuzelijst met één antwoord uit de oude lijst (TIJD_IN_TUESDAY); al de rest staat in het bericht.
     if (hub.meesteTijd.length === 1 && TIJD_IN_TUESDAY.includes(hub.meesteTijd[0])) values.meeste_tijd = hub.meesteTijd[0];
     const tijdRegel = hub.meesteTijd.length ? `Meeste tijd gaat naar: ${hub.meesteTijd.join("; ")}` : "";
-    if (hub.eerst || tijdRegel) values.message = [hub.eerst, hub.eerst ? "" : tijdRegel].filter(Boolean).join("\n");
+    const bij = hub.eerst ? [hub.eerst] : [grootteRegel, tijdRegel].filter(Boolean);
+    if (bij.length) values.message = bij.join("\n");
     if (hub.pagina) values.pagina = hub.pagina;
     bronLabel = String(values.bron);
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
