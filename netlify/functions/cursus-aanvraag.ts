@@ -26,7 +26,7 @@ import type { Context } from "@netlify/functions";
 import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 import { CURSUS_GROEP, domein, websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
+import { eersteStap, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { eigenPagina } from "../../lib/eigen-pagina";
@@ -118,6 +118,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const bericht = [eerst, ai ? `AI vandaag: ${ai}` : ""].filter(Boolean).join("\n\n");
   const values: Record<string, string | number> = {
     status: "New lead 0%",
+    ...eersteStap(),
     bron: !kanaal || kanaal === "direct" ? "Website" : KANALEN[kanaal] ?? "Other",
     vsl_procent: vslProcent,
     contact_name: naam,
@@ -161,7 +162,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const html = (extra = "") => `
     <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1A2D63">
       <h2 style="margin:0 0 4px">Nieuwe aanvraag voor de cursus</h2>
-      <p style="margin:0 0 16px;color:#6C7590">Wil een gesprek van 30 minuten over de cursus op Skool.</p>
+      <p style="margin:0 0 16px;color:#6C7590">Wil een gesprek over de cursus op Skool.</p>
       <table cellpadding="6" style="border-collapse:collapse;font-size:15px">
         ${rijen.map(([k2, v]) => `<tr><td style="color:#6C7590">${k2}</td><td><strong>${esc(v)}</strong></td></tr>`).join("")}
       </table>

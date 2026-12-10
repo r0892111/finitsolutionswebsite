@@ -60,7 +60,7 @@ import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { eigenPagina } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
+import { eersteStap, kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
@@ -229,6 +229,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const naamItem = domein(bedrijfswebsite) || (mailDomein && !GRATIS_MAIL.has(mailDomein) ? mailDomein : "") || naam;
     const values: Record<string, string | number> = {
       status: "New lead 0%",
+      ...eersteStap(),
       bron: kanaalLabel(hub.kanaal),
       vsl_procent: hub.vslProcent,
       contact_name: naam,
@@ -253,6 +254,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const naamItem = domein(bedrijfswebsite) || (mailDomein && !GRATIS_MAIL.has(mailDomein) ? mailDomein : "") || naam;
     const values: Record<string, string | number> = {
       status: "New lead 0%",
+      ...eersteStap(),
       bron: herkomst?.bron === "meta-ads" ? META_ADS_LABEL : "Website",
       contact_name: naam,
       email,

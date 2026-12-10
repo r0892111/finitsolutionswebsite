@@ -218,7 +218,7 @@ export function DirectBookingLanding() {
               className="font-instrument text-[#475D8F] leading-relaxed max-w-xl mx-auto"
               style={{ fontSize: "clamp(0.95rem, 2.2vh, 1.2rem)" }}
             >
-              Vul je gegevens in en we nemen binnen 24 uur contact op om een gratis analyse van 30 minuten in te plannen.
+              Vul je gegevens in en we nemen binnen 24 uur contact op om een gratis analyse van 60 minuten in te plannen.
               Daarin ontdek je waar AI in jouw bedrijf concreet tijd kan besparen.
             </p>
           </motion.div>

@@ -192,10 +192,10 @@ export function buildMiniReportHtml(inputs: MiniReportInputs): MiniReport {
             <p style="margin:0 0 18px;">
               <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#0e1d2e;color:#ffffff;font-weight:500;padding:12px 20px;border-radius:8px;text-decoration:none;">${
                 lang === "fr"
-                  ? "Réserver 30 min avec Karel"
+                  ? "Réserver 60 min avec Karel"
                   : lang === "en"
-                    ? "Book a 30-min call with Karel"
-                    : "Boek 30 min met Karel"
+                    ? "Book a 60-min call with Karel"
+                    : "Boek 60 min met Karel"
               }</a>
             </p>
 
