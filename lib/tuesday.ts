@@ -59,18 +59,32 @@ export function tuesdaySleutel(): string | undefined {
 export const EERSTE_STAP_LABEL = "Day 0";
 
 /**
- * Luka, 10/12: een nieuwe lead krijgt meteen Next step "Day 0" en als Next step date de dag van
- * binnenkomst (Brusselse dag, JJJJ-MM-DD), zodat hij in zijn overzicht opduikt. Enkel bij het
- * aanmaken van een aanvraag; de mailinglijst is geen lead en krijgt dit niet.
+ * Wie een nieuwe aanvraag opvolgt: het gebruikers-id van Luka in Tuesday (Luka via Alex, 10/12: hij mag
+ * standaard Owner zijn). De kolom "Owner" op Socials (kolom-id `owner`, soort personen) verwacht een
+ * gebruikers-id, geen naam of mailadres. Let op: Tuesday kijkt een id niet na, een verkeerd id geeft
+ * "Unknown" als Owner. Null = geen Owner meesturen.
  */
-export function eersteStap(nu: Date = new Date()): { next_step: string; next_step_date: string } {
-  return { next_step: EERSTE_STAP_LABEL, next_step_date: nu.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }) };
+export const NIEUWE_LEAD_OWNER_ID: number | null = null;
+
+export type EersteStap = { next_step: string; next_step_date: string; owner?: number };
+
+/**
+ * Luka, 10/12: een nieuwe lead krijgt meteen Next step "Day 0", als Next step date de dag van
+ * binnenkomst (Brusselse dag, JJJJ-MM-DD) en Luka als Owner, zodat hij in zijn overzicht opduikt.
+ * Enkel bij het aanmaken van een aanvraag; de mailinglijst is geen lead en krijgt dit niet.
+ */
+export function eersteStap(nu: Date = new Date(), ownerId: number | null = NIEUWE_LEAD_OWNER_ID): EersteStap {
+  const stap: EersteStap = { next_step: EERSTE_STAP_LABEL, next_step_date: nu.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }) };
+  // Enkel een echt id: een leeg of vreemd getal zou als "Unknown" op het bord komen.
+  if (typeof ownerId === "number" && Number.isSafeInteger(ownerId) && ownerId > 0) stap.owner = ownerId;
+  return stap;
 }
 
 /**
- * Hetzelfde item zonder wat Tuesday kan weigeren als een keuzelijst verandert: de bron "Meta-ads"
- * wordt "Other" en de eerste stap (Next step, Next step date) valt weg. `fout` is de melding van
- * Tuesday: noemt ze één van beide kolommen, dan blijft de andere staan. Null als er niets te schrappen is.
+ * Hetzelfde item zonder wat Tuesday kan weigeren als een keuzelijst of kolom verandert: de bron
+ * "Meta-ads" wordt "Other", de eerste stap (Next step, Next step date) valt weg en de Owner valt weg.
+ * `fout` is de melding van Tuesday: noemt ze één of twee van die kolommen, dan blijft de rest staan.
+ * Noemt ze er geen (of alle drie), dan gaat alles weg. Null als er niets te schrappen is.
  */
 export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   const b = body as { values?: Record<string, unknown> } | null;
@@ -78,11 +92,15 @@ export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   const overStap = /"Next step/i.test(fout);
   // In het JSON-antwoord staan de aanhalingstekens met een backslash ervoor.
   const overBron = /"Source\\?"/i.test(fout);
-  const beide = overStap === overBron;
-  const metaAds = b.values.bron === META_ADS_LABEL && (beide || overBron);
-  const stap = ("next_step" in b.values || "next_step_date" in b.values) && (beide || overStap);
-  if (!metaAds && !stap) return null;
+  const overOwner = /"Owner\\?"/i.test(fout);
+  // Geen enkele kolom herkend in de melding: dan weten we niet welke, en gaat alles weg.
+  const alles = !overStap && !overBron && !overOwner;
+  const metaAds = b.values.bron === META_ADS_LABEL && (alles || overBron);
+  const stap = ("next_step" in b.values || "next_step_date" in b.values) && (alles || overStap);
+  const owner = "owner" in b.values && (alles || overOwner);
+  if (!metaAds && !stap && !owner) return null;
   const values: Record<string, unknown> = { ...b.values };
+  if (owner) delete values.owner;
   if (stap) {
     delete values.next_step;
     delete values.next_step_date;
@@ -123,13 +141,13 @@ export async function naarTuesdayMetId(
   try {
     let res = await stuur(body);
     // Geweigerd (400): wellicht bestaat het label "Meta-ads" (Source) of "Day 0" (Next step) niet
-    // (meer) in de keuzelijst. Eén keer opnieuw zonder, binnen dezelfde tijdslimiet: een lead mag
-    // daar niet op stranden.
+    // (meer) in de keuzelijst, of is de kolom Owner weg. Eén keer opnieuw zonder, binnen dezelfde
+    // tijdslimiet: een lead mag daar niet op stranden.
     const fout = res.status === 400 ? await res.text().catch(() => "") : "";
     const terugval = res.status === 400 ? zonderKwetsbareLabels(body, fout) : null;
     if (terugval) {
       // Geen foutmelding in de log: daar kan een waarde van de bezoeker in staan.
-      console.error(`${wie}: Tuesday weigerde het item, opnieuw zonder het geweigerde label (eerste stap of bron "${META_ADS_LABEL}")`);
+      console.error(`${wie}: Tuesday weigerde het item, opnieuw zonder wat geweigerd werd (eerste stap, Owner of bron "${META_ADS_LABEL}")`);
       res = await stuur(terugval);
     }
     if (!res.ok) {
