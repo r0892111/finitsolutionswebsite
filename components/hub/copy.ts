@@ -96,7 +96,7 @@ export const HUB = {
     titel: "Boek een conversatie",
     // Boven de eerste vraag: wat er gebeurt. Je kiest zelf geen moment in een agenda;
     // na de laatste vraag nemen wij contact op om er samen een te kiezen.
-    uitleg: "Eerst vijf korte vragen. Bij de laatste laat je je gegevens achter, en dan nemen we binnen de 24 uur contact met je op.",
+    uitleg: "Eerst vier korte vragen. Bij de laatste laat je je gegevens achter, en dan nemen we binnen de 24 uur contact met je op.",
     terug: "Terug",
     volgende: "Volgende",
     stapVan: "Vraag {nu} van {totaal}",
@@ -118,22 +118,21 @@ export const HUB = {
       {
         id: "tijd",
         soort: "keuze",
+        // Meerdere antwoorden mogen (Alex, 10/12). De lijst komt uit wat aanvragers zelf schreven.
+        meer: true,
         vraag: "Waar gaat **de meeste tijd** naartoe?",
+        hint: "Je mag er meerdere aanduiden.",
         label: "Meeste tijd",
         opties: [
-          "Mails beantwoorden",
-          "Offertes maken",
-          "Gegevens overtypen tussen systemen",
-          "Informatie opzoeken die maar één iemand weet",
+          "Mails en telefoons beantwoorden",
+          "Offertes, werkbonnen en facturen",
+          "Planning",
+          "Administratie en terugkerende taken",
+          "Systemen die niet met elkaar praten",
+          "Klanten opvolgen",
+          "Kennis die bij één persoon zit",
           "Iets anders",
         ],
-      },
-      {
-        id: "bericht",
-        soort: "tekst",
-        vraag: "Wat wil je **als eerste oplossen?**",
-        hint: "Eén of twee zinnen is genoeg.",
-        placeholder: "Bijvoorbeeld: we verliezen veel tijd aan offertes en werken met Teamleader.",
       },
       {
         id: "gegevens",
@@ -143,17 +142,16 @@ export const HUB = {
       },
     ],
     velden: {
-      naam: "Naam",
-      email: "E-mailadres",
+      naam: "Voornaam",
       telefoon: "Telefoonnummer",
       website: "Website van je bedrijf",
       websiteHint: "jouwbedrijf.be",
+      websiteUitleg: "Zonder https of www is goed.",
     },
-    // Meldingen bij de velden als er iets ontbreekt of niet klopt (naam, e-mail en telefoon zijn verplicht).
+    // Meldingen bij de velden als er iets ontbreekt of niet klopt (voornaam, telefoon en website zijn verplicht).
     meldingen: {
-      naam: "Vul je naam in.",
-      emailLeeg: "Vul je e-mailadres in.",
-      email: "Dit e-mailadres klopt niet. Kijk het even na.",
+      keuze: "Duid minstens één antwoord aan.",
+      naam: "Vul je voornaam in.",
       telefoonLeeg: "Vul je telefoonnummer in.",
       telefoon: "Dit telefoonnummer klopt niet. Bijvoorbeeld 0470 12 34 56 of +32 470 12 34 56.",
       websiteLeeg: "Vul de website van je bedrijf in.",
