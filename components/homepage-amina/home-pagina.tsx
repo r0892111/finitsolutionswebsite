@@ -488,7 +488,7 @@ export function HomePagina({ taal }: { taal: Taal }) {
         {/* -------------------------------------------------------------- */}
         {/* 11. Slot en formulier                                          */}
         {/* -------------------------------------------------------------- */}
-        {/* Oudere pagina's (blog, quiz, het oude menu) linken nog naar /#contact: dat komt hier uit. */}
+        {/* Oudere pagina's (blog, het oude menu) linken nog naar /#contact: dat komt hier uit. */}
         <span id="contact" className="nh-anker" aria-hidden="true" />
         <section id="startgesprek" className="nh-sectie bg-[#F5F7FB]">
           <div className={`${CONTAINER} py-14 sm:py-20`}>
