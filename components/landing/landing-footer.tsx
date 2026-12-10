@@ -36,7 +36,7 @@ export function LandingFooter() {
                 Ontdek wat AI jouw bedrijf oplevert
               </h2>
               <p className="text-white/70 text-base md:text-lg mb-6 max-w-md text-center lg:text-left mx-auto lg:mx-0">
-                In 30 minuten bespreken we je huidige situatie en maken we een inschatting van wat mogelijk is.
+                In 60 minuten bespreken we je huidige situatie en maken we een inschatting van wat mogelijk is.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
                 <button

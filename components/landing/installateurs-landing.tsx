@@ -782,7 +782,7 @@ export function InstallateursLanding() {
                     <div className="w-10 h-10 rounded-2xl border-2 border-[#1A2D63]/25 bg-transparent flex items-center justify-center">
                       <MessageSquare className="w-5 h-5 text-[#1A2D63]/50" />
                     </div>
-                    <span className="text-xs md:text-sm font-medium text-[#1A2D63]/50 uppercase tracking-wider">30 min vrijblijvend</span>
+                    <span className="text-xs md:text-sm font-medium text-[#1A2D63]/50 uppercase tracking-wider">60 min vrijblijvend</span>
                   </div>
                   <h3 className="text-2xl md:text-3xl font-semibold text-[#1A2D63] mb-4">Analyse</h3>
                   <ul className="space-y-3">

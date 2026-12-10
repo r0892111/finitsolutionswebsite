@@ -55,11 +55,40 @@ export function tuesdaySleutel(): string | undefined {
   return process.env.CRM_API_TOKEN ?? process.env.CRM_SOCIALS_TOKEN;
 }
 
-/** Hetzelfde item met bron "Other", of null als de bron niet het label voor Meta-advertenties is. */
-function zonderMetaAdsLabel(body: unknown): unknown {
+/** Het label in de keuzelijst "Next step" op Socials voor een lead die net binnenkomt. */
+export const EERSTE_STAP_LABEL = "Day 0";
+
+/**
+ * Luka, 10/12: een nieuwe lead krijgt meteen Next step "Day 0" en als Next step date de dag van
+ * binnenkomst (Brusselse dag, JJJJ-MM-DD), zodat hij in zijn overzicht opduikt. Enkel bij het
+ * aanmaken van een aanvraag; de mailinglijst is geen lead en krijgt dit niet.
+ */
+export function eersteStap(nu: Date = new Date()): { next_step: string; next_step_date: string } {
+  return { next_step: EERSTE_STAP_LABEL, next_step_date: nu.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }) };
+}
+
+/**
+ * Hetzelfde item zonder wat Tuesday kan weigeren als een keuzelijst verandert: de bron "Meta-ads"
+ * wordt "Other" en de eerste stap (Next step, Next step date) valt weg. `fout` is de melding van
+ * Tuesday: noemt ze één van beide kolommen, dan blijft de andere staan. Null als er niets te schrappen is.
+ */
+export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   const b = body as { values?: Record<string, unknown> } | null;
-  if (!b || typeof b !== "object" || !b.values || b.values.bron !== META_ADS_LABEL) return null;
-  return { ...b, values: { ...b.values, bron: "Other" } };
+  if (!b || typeof b !== "object" || !b.values) return null;
+  const overStap = /"Next step/i.test(fout);
+  // In het JSON-antwoord staan de aanhalingstekens met een backslash ervoor.
+  const overBron = /"Source\\?"/i.test(fout);
+  const beide = overStap === overBron;
+  const metaAds = b.values.bron === META_ADS_LABEL && (beide || overBron);
+  const stap = ("next_step" in b.values || "next_step_date" in b.values) && (beide || overStap);
+  if (!metaAds && !stap) return null;
+  const values: Record<string, unknown> = { ...b.values };
+  if (stap) {
+    delete values.next_step;
+    delete values.next_step_date;
+  }
+  if (metaAds) values.bron = "Other";
+  return { ...b, values };
 }
 
 /** Het adres van een item in Tuesday: het bord met het zijpaneel van het item open. */
@@ -93,11 +122,14 @@ export async function naarTuesdayMetId(
     });
   try {
     let res = await stuur(body);
-    // Geweigerd (400) met de bron "Meta-ads": dat label staat wellicht nog niet in de keuzelijst
-    // Source. Eén keer opnieuw met "Other", binnen dezelfde tijdslimiet: een lead mag daar niet op stranden.
-    const terugval = res.status === 400 ? zonderMetaAdsLabel(body) : null;
+    // Geweigerd (400): wellicht bestaat het label "Meta-ads" (Source) of "Day 0" (Next step) niet
+    // (meer) in de keuzelijst. Eén keer opnieuw zonder, binnen dezelfde tijdslimiet: een lead mag
+    // daar niet op stranden.
+    const fout = res.status === 400 ? await res.text().catch(() => "") : "";
+    const terugval = res.status === 400 ? zonderKwetsbareLabels(body, fout) : null;
     if (terugval) {
-      console.error(`${wie}: Tuesday weigerde het item met bron "${META_ADS_LABEL}", opnieuw met "Other"`);
+      // Geen foutmelding in de log: daar kan een waarde van de bezoeker in staan.
+      console.error(`${wie}: Tuesday weigerde het item, opnieuw zonder het geweigerde label (eerste stap of bron "${META_ADS_LABEL}")`);
       res = await stuur(terugval);
     }
     if (!res.ok) {

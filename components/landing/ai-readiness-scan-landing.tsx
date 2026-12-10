@@ -609,7 +609,7 @@ const timelineSteps = [
   {
     label: "Dag van gesprek",
     title: "Doorlichting",
-    description: "We brengen je processen in kaart en identificeren kansen. 30 minuten, vrijblijvend.",
+    description: "We brengen je processen in kaart en identificeren kansen. 60 minuten, vrijblijvend.",
   },
   {
     label: "Binnen 48 uur",
@@ -791,7 +791,7 @@ export function AIReadinessScanLanding() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              Ontdek in 30 minuten precies waar AI jouw bedrijf kan versterken. Gratis, vrijblijvend en zonder technische kennis.
+              Ontdek in 60 minuten precies waar AI jouw bedrijf kan versterken. Gratis, vrijblijvend en zonder technische kennis.
             </motion.p>
 
             <motion.div
@@ -883,7 +883,7 @@ export function AIReadinessScanLanding() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              Ontdek in 30 minuten precies waar AI jouw bedrijf kan versterken. Gratis en vrijblijvend.
+              Ontdek in 60 minuten precies waar AI jouw bedrijf kan versterken. Gratis en vrijblijvend.
             </motion.p>
 
             <motion.div

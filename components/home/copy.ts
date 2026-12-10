@@ -278,7 +278,7 @@ export const HOE = {
       prijs: "€ 3.000",
       prijsSub: "excl. btw",
       cta: CTA_START,
-      ctaNoot: "Een halfuur, vrijblijvend.",
+      ctaNoot: "60 minuten, vrijblijvend.",
     },
     {
       stapLabel: "Stap 2",
@@ -440,7 +440,7 @@ export const VRAGEN: { h2: string; items: FaqItem[] } = {
 // Karel is weg sinds 14/09.
 export const SLOT = {
   startTitel: "Boek een conversatie",
-  startTekst: "Een halfuur, vrijblijvend. We bekijken hoe je bedrijf vandaag werkt, met wie we spreken en welke systemen je gebruikt.",
+  startTekst: "60 minuten, vrijblijvend. We bekijken hoe je bedrijf vandaag werkt, met wie we spreken en welke systemen je gebruikt.",
   bel: "Even sparren over AI in jouw bedrijf? Bel gerust.",
   mailLabel: "Of mail naar",
 };
@@ -495,7 +495,7 @@ export const BEDANKT = {
       wie: "Wij",
       tijd: "binnen 24 uur",
       titel: "We nemen contact op",
-      body: "Een kort gesprek van een halfuur over hoe je bedrijf vandaag werkt en waar je tijd verliest. Geen verkooppraatje, wel een eerlijke inschatting of wij iets voor je kunnen betekenen.",
+      body: "Een gesprek van 60 minuten over hoe je bedrijf vandaag werkt en waar je tijd verliest. Geen verkooppraatje, wel een eerlijke inschatting of wij iets voor je kunnen betekenen.",
     },
     {
       nummer: "02",
