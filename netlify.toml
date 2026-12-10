@@ -145,6 +145,27 @@
   status = 200
   force = true
 
+# De oude KMO-quiz is weg sinds 10/12/2026 (Alex): oude links gaan naar de homepage.
+[[redirects]]
+  from = "/KMO-quiz"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/KMO-quiz/"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/kmo-quiz"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/kmo-quiz/"
+  to = "/"
+  status = 301
+
 # De pagina's per case (/cases/<slug>) bestaan niet meer sinds de review van
 # 13 september 2026: alle oplossingen staan uitgeschreven op /cases.
 [[redirects]]
