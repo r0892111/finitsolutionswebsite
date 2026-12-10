@@ -64,7 +64,7 @@ export const EERSTE_STAP_LABEL = "Day 0";
  * gebruikers-id, geen naam of mailadres. Let op: Tuesday kijkt een id niet na, een verkeerd id geeft
  * "Unknown" als Owner. Null = geen Owner meesturen.
  */
-export const NIEUWE_LEAD_OWNER_ID: number | null = null;
+export const NIEUWE_LEAD_OWNER_ID: number | null = 90000000030; // Luka (Tuesday-gebruiker), 10/12/2026
 
 export type EersteStap = { next_step: string; next_step_date: string; owner?: number };
 
