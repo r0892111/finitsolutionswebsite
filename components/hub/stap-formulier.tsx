@@ -335,7 +335,8 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
           {vraag.soort === "keuze" && vraag.meer && vraag.hint && <p className="mt-2 text-[0.9375rem] text-[#6C7590]">{vraag.hint}</p>}
 
           {vraag.soort === "keuze" && (
-            <div className={`grid ${vraag.meer ? "mt-4 gap-2" : "mt-5 gap-2.5"}`} role="group" aria-labelledby={`${id}-vraag`}>
+            // Meerdere antwoorden (acht opties): twee kolommen van vier, A tot D links en E tot H rechts (Alex, 10/12).
+            <div className={`grid ${vraag.meer ? "mt-4 grid-flow-col grid-cols-2 grid-rows-4 gap-2" : "mt-5 gap-2.5"}`} role="group" aria-labelledby={`${id}-vraag`}>
               {(vraag.opties ?? []).map((optie, i) => {
                 const gekozen = vraag.meer ? (meerdere[vraag.id] ?? []).includes(optie) : antwoorden[vraag.id] === optie;
                 return (
@@ -344,12 +345,12 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
                     type="button"
                     onClick={() => kies(optie)}
                     aria-pressed={gekozen}
-                    className={`hp-keuze flex w-full items-center gap-3 rounded-xl border px-3 text-left text-[1rem] text-[#1A2D63] sm:max-w-[30rem] ${
-                      vraag.meer ? "min-h-[2.875rem] py-2" : "min-h-[3.25rem] py-2.5"
+                    className={`hp-keuze flex w-full items-center rounded-xl border text-left text-[#1A2D63] ${
+                      vraag.meer ? "min-h-[3.25rem] gap-2 px-2 py-2 text-[0.875rem] leading-[1.25] sm:gap-3 sm:px-3 sm:text-[0.9375rem]" : "min-h-[3.25rem] gap-3 px-3 py-2.5 text-[1rem] sm:max-w-[30rem]"
                     } ${gekozen && vraag.meer ? "border-[#1A2D63] bg-[#F5F7FB]" : "border-[#1A2D63]/15 bg-white"}`}
                   >
                     <span
-                      className={`flex h-7 w-7 flex-none items-center justify-center rounded-md border text-[0.8125rem] font-semibold ${
+                      className={`flex flex-none items-center justify-center rounded-md border font-semibold ${vraag.meer ? "h-6 w-6 text-[0.75rem] sm:h-7 sm:w-7 sm:text-[0.8125rem]" : "h-7 w-7 text-[0.8125rem]"} ${
                         gekozen ? "border-[#1A2D63] bg-[#1A2D63] text-white" : "border-[#1A2D63]/20 bg-[#F5F7FB] text-[#1A2D63]"
                       }`}
                       aria-hidden="true"
