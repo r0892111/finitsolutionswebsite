@@ -93,6 +93,32 @@ function keuze(t: string, vraagId: string): string {
   return vraag && "opties" in vraag && (vraag.opties as readonly string[]).includes(t) ? t : "";
 }
 
+/**
+ * De keuzelijst van de kolom "Most time on" in Tuesday (bord Socials): de antwoorden van het formulier
+ * tot 10/12. Tuesday weigert een item met een ander label, dus alleen deze gaan naar de kolom; de nieuwe
+ * antwoorden (meerdere, andere woorden) staan in "Their message". Wie de pagina nog open had van voor
+ * de livegang, stuurt nog een van deze.
+ */
+const TIJD_IN_TUESDAY: readonly string[] = [
+  "Mails beantwoorden",
+  "Offertes maken",
+  "Gegevens overtypen tussen systemen",
+  "Informatie opzoeken die maar één iemand weet",
+  "Iets anders",
+];
+
+/** "Meeste tijd": één antwoord (oud formulier) of een lijst (sinds 10/12); alleen antwoorden uit een vaste lijst, zonder dubbels. */
+function tijdKeuzes(v: unknown): string[] {
+  const ruw = Array.isArray(v) ? v : [v];
+  const uit: string[] = [];
+  for (const x of ruw.slice(0, 12)) {
+    const s = pickStr(x, 120);
+    const ok = keuze(s, "tijd") || (TIJD_IN_TUESDAY.includes(s) ? s : "");
+    if (ok && !uit.includes(ok)) uit.push(ok);
+  }
+  return uit;
+}
+
 function pickStr(v: unknown, max = 200): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
@@ -117,7 +143,7 @@ interface HubVelden {
   vslProcent: number;
   rol: string;
   grootte: string;
-  meesteTijd: string;
+  meesteTijd: string[];
   eerst: string;
   pagina: string;
   kijkbeurt: { id: string; dag: string } | null;
@@ -135,7 +161,7 @@ function leesHub(v: unknown): HubVelden | null {
     vslProcent: procent,
     rol: keuze(pickStr(h.rol, 120), "rol"),
     grootte: keuze(pickStr(h.grootte, 120), "grootte"),
-    meesteTijd: keuze(pickStr(h.meeste_tijd, 120), "tijd"),
+    meesteTijd: tijdKeuzes(h.meeste_tijd),
     eerst: pickStr(h.eerst, 3000),
     pagina: eigenPagina(pagina),
     kijkbeurt: k && typeof k.id === "string" && typeof k.dag === "string" ? { id: k.id, dag: k.dag } : null,
@@ -192,15 +218,20 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const herkomst = leesHerkomst(body.herkomst);
 
   if (!naam) return json(400, { error: "missing_naam" });
-  if (!EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
   // Het hubformulier (/hub/, of met het veld `hub`) vraagt ook een telefoonnummer, verplicht
   // (Alex, 20/11), en dezelfde controles als in de browser. De popup en het vraagformulier
   // elders op de site houden hun eigen regels.
   const isHub = /^https:\/\/finitsolutions\.be\/hub\//.test(bron);
   const vanHub = isHub || (typeof body.hub === "object" && body.hub !== null);
+  // Het e-mailadres is verplicht op elk formulier behalve dat van de hub: dat vraagt sinds 10/12 voornaam,
+  // telefoon en website (Alex en Luka; Luka vraagt het adres aan de telefoon). Wie er toch een meestuurt
+  // (de pagina stond nog open van voor de livegang), moet een geldig adres geven.
+  if ((email || !vanHub) && !EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
   if (vanHub && naam.length < 2) return json(400, { error: "missing_naam" });
   if (vanHub && !telefoonOk(telefoon)) return json(400, { error: "invalid_telefoon" });
-  // De website is op de hub (nog) optioneel: een onzinwaarde gaat niet naar Tuesday.
+  // Zonder e-mailadres is de website het enige waarmee we het bedrijf vinden (PAPI): dan verplicht.
+  if (vanHub && !email && !websiteOk(bedrijfswebsite)) return json(400, { error: "invalid_website" });
+  // Met e-mailadres (oud formaat) bleef de website optioneel: een onzinwaarde gaat niet naar Tuesday.
   if (vanHub && bedrijfswebsite && !websiteOk(bedrijfswebsite)) bedrijfswebsite = "";
 
   // Het formulier op de nieuwe homepage (/#startgesprek en /en/#startgesprek): naam, telefoon en
@@ -233,15 +264,17 @@ export default async (req: Request, context: Context): Promise<Response> => {
       bron: kanaalLabel(hub.kanaal),
       vsl_procent: hub.vslProcent,
       contact_name: naam,
-      email,
       phone: telefoon,
     };
+    if (email) values.email = email;
     if (hub.reel) values.reel = hub.reel;
     if (hub.rol) values.contact_role = hub.rol;
     if (bedrijfswebsite) values.website = /^https?:\/\//i.test(bedrijfswebsite) ? bedrijfswebsite : `https://${bedrijfswebsite}`;
     if (hub.grootte) values.grootte = hub.grootte;
-    if (hub.meesteTijd) values.meeste_tijd = hub.meesteTijd;
-    if (hub.eerst) values.message = hub.eerst;
+    // De kolom is een keuzelijst met één antwoord uit de oude lijst (TIJD_IN_TUESDAY); al de rest staat in het bericht.
+    if (hub.meesteTijd.length === 1 && TIJD_IN_TUESDAY.includes(hub.meesteTijd[0])) values.meeste_tijd = hub.meesteTijd[0];
+    const tijdRegel = hub.meesteTijd.length ? `Meeste tijd gaat naar: ${hub.meesteTijd.join("; ")}` : "";
+    if (hub.eerst || tijdRegel) values.message = [hub.eerst, hub.eerst ? "" : tijdRegel].filter(Boolean).join("\n");
     if (hub.pagina) values.pagina = hub.pagina;
     bronLabel = String(values.bron);
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
@@ -307,7 +340,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
 
   const rijen: Array<[string, string]> = [
     ["Naam", naam],
-    ["E-mail", email],
+    ["E-mail", email || "— (niet gevraagd op de hub: vraag het aan de telefoon)"],
     ["Telefoon", telefoon || "—"],
     ["Website", bedrijfswebsite || "—"],
     ["Pagina", bron],
@@ -343,7 +376,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // De mail mag nooit stranden op iets anders: eigen try/catch, en monday hooguit 5 s (zie boven).
   const mail = async (): Promise<boolean> => {
     try {
-      return await mailNaarContact({ onderwerp, html: html(await mondayBelofte, ""), antwoordAan: { email, naam } }, "contact-submit");
+      return await mailNaarContact({ onderwerp, html: html(await mondayBelofte, ""), ...(email ? { antwoordAan: { email, naam } } : {}) }, "contact-submit");
     } catch (err) {
       console.error("contact-submit: mail niet verstuurd", err instanceof Error ? err.name : "onbekende fout");
       return false;
@@ -364,7 +397,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
 
   if (tuesdayStatus === "ok") {
     // Pas na "ok" het PAPI-seintje (lib/papi.ts), anders vindt de automaat de lead nog niet.
-    context.waitUntil(papiOpAchtergrond(email, bedrijf, tuesdayLink, "contact-submit"));
+    context.waitUntil(papiOpAchtergrond(email || telefoon.replace(/\D/g, "") || id || naam, bedrijf, tuesdayLink, "contact-submit"));
     return json(200, { ok: true, tuesday: tuesdayStatus });
   }
 

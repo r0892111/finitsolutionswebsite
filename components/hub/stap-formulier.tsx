@@ -13,7 +13,12 @@
  * keuzevragen gaan als tekst mee in `bericht`, dus aan de serverkant (monday
  * en de mail naar contact@) verandert niets.
  *
- * Laatste stap: naam, e-mail, telefoon en website verplicht (Alex, 20/11 en
+ * Sinds 10/12 (Alex en Luka, na de formuliermeting): vier vragen in plaats van vijf. De open vraag is
+ * weg, "meeste tijd" laat meerdere antwoorden toe, en de laatste stap vraagt voornaam, telefoon en
+ * website (geen e-mail meer: Luka vraagt het adres aan de telefoon). De server aanvaardt ook nog het
+ * oude formaat van wie de pagina open had staan.
+ *
+ * Vroeger: laatste stap naam, e-mail, telefoon en website verplicht (Alex, 20/11 en
  * 25/11: vier verplichte velden op elk formulier, behalve dat van de gratis
  * resources). We controleren zelf (geen browserballonnen): bij versturen met een
  * fout staat de melding onder het veld en springt de cursor naar het eerste
@@ -26,7 +31,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
-import { EMAIL_RE, telefoonOk, websiteOk } from "@/lib/contact-velden";
+import { telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { meldPad, padInBeeld, padVeldVerlaten } from "@/lib/formulier-pad";
 import { kijkProcent, kijkbeurtVoorFormulier } from "./kijkmeting";
 import { VSL } from "./video";
@@ -46,20 +51,33 @@ const LABEL = "mb-1.5 block text-[0.875rem] font-medium text-[#1A2D63]";
 const VELD_FOUT = "border-red-400 focus:border-red-500 focus:ring-red-200";
 
 type Status = "bezig" | "klaar" | "fout" | null;
-type Veld = "naam" | "email" | "telefoon" | "website";
-const VELDEN: readonly Veld[] = ["naam", "email", "telefoon", "website"];
+type Veld = "naam" | "telefoon" | "website";
+const VELDEN: readonly Veld[] = ["naam", "telefoon", "website"];
 
 /** De meldingen voor de verplichte velden; leeg = alles in orde. */
-function controleer(m: typeof HUB.formulier.meldingen, naam: string, email: string, telefoon: string, website: string): Partial<Record<Veld, string>> {
+function controleer(m: typeof HUB.formulier.meldingen, naam: string, telefoon: string, website: string): Partial<Record<Veld, string>> {
   const fouten: Partial<Record<Veld, string>> = {};
   if (naam.trim().length < 2) fouten.naam = m.naam;
-  if (!email.trim()) fouten.email = m.emailLeeg;
-  else if (!EMAIL_RE.test(email.trim())) fouten.email = m.email;
   if (!telefoon.trim()) fouten.telefoon = m.telefoonLeeg;
   else if (!telefoonOk(telefoon)) fouten.telefoon = m.telefoon;
   if (!website.trim()) fouten.website = m.websiteLeeg;
   else if (!websiteOk(website)) fouten.website = m.website;
   return fouten;
+}
+
+/**
+ * De website zoals we ze bewaren: zonder https://, www., spaties en een schuine streep achteraan, in kleine
+ * letters. Zo mag de bezoeker plakken of typen wat hij wil ("https://www.Jouwbedrijf.be/") en ziet hij
+ * meteen de korte vorm (Alex, 10/12: "maak het heel makkelijk om hun website in te geven").
+ */
+export function websiteNetjes(s: string): string {
+  return s
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
 }
 
 function Vraag({ zin, id }: { zin: string; id?: string }) {
@@ -90,8 +108,10 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const id = useId();
   const [stap, setStap] = useState(0);
   const [antwoorden, setAntwoorden] = useState<Record<string, string>>({});
+  // Een vraag met `meer` (copy.ts): meerdere antwoorden, in de volgorde van de lijst.
+  const [meerdere, setMeerdere] = useState<Record<string, string[]>>({});
+  const [keuzeFout, setKeuzeFout] = useState(false);
   const [naam, setNaam] = useState("");
-  const [email, setEmail] = useState("");
   const [telefoon, setTelefoon] = useState("");
   const [website, setWebsite] = useState("");
   const [honing, setHoning] = useState(""); // honeypot: blijft leeg bij mensen
@@ -129,9 +149,25 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
       gemeld.current = true;
       pushEvent("form_start", { ...meta, location: "hub" });
     }
+    if (vraag.meer) {
+      // Aan of uit; verder gaat met de knop "Volgende".
+      setKeuzeFout(false);
+      setMeerdere((m) => {
+        const nu = m[vraag.id] ?? [];
+        const aan = nu.includes(optie) ? nu.filter((o) => o !== optie) : [...nu, optie];
+        return { ...m, [vraag.id]: (vraag.opties ?? []).filter((o) => aan.includes(o)) };
+      });
+      return;
+    }
     setAntwoorden((a) => ({ ...a, [vraag.id]: optie }));
     // Even tonen wat je koos, dan door.
     window.setTimeout(() => naarStap(stap + 1), 220);
+  };
+
+  /** Wat er op een keuzevraag gekozen is, in het Nederlands (voor de mail, monday en Tuesday). */
+  const gekozenNl = (vraagId: string): string[] => {
+    const lijst = VRAGEN.find((v) => v.id === vraagId)?.meer ? meerdere[vraagId] ?? [] : antwoorden[vraagId] ? [antwoorden[vraagId]] : [];
+    return lijst.map((a) => inHetNederlands(VRAGEN, vraagId, a)).filter(Boolean);
   };
 
   // A, B, C … op het toetsenbord kiest een optie (niet als je in een veld typt).
@@ -156,14 +192,13 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   });
 
   const bericht = () => {
-    const regels = VRAGEN.filter((v) => v.soort === "keuze" && antwoorden[v.id]).map((v) => `${v.label}: ${inHetNederlands(VRAGEN, v.id, antwoorden[v.id])}`);
-    const vrij = (antwoorden.bericht ?? "").trim();
+    const regels = VRAGEN.filter((v) => v.soort === "keuze" && gekozenNl(v.id).length).map((v) => `${v.label}: ${gekozenNl(v.id).join("; ")}`);
     const procent = kijkProcent(VSL.id);
     const vsl = procent === null ? F.vslNiet : F.vslGekeken.replace("{procent}", String(procent));
-    return [vrij, "", F.berichtKop, ...regels, vsl].join("\n").trim();
+    return [F.berichtKop, ...regels, vsl].join("\n").trim();
   };
 
-  const fouten = geprobeerd ? controleer(F.meldingen, naam, email, telefoon, website) : {};
+  const fouten = geprobeerd ? controleer(F.meldingen, naam, telefoon, website) : {};
 
   // Geen dubbele aanvragen bij een dubbelklik: de knop staat uit, en dit vangt de klik ervoor.
   const bezigRef = useRef(false);
@@ -171,10 +206,15 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const verstuur = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!laatste) {
+      // Een vraag met meerdere antwoorden: minstens één.
+      if (vraag.meer && !(meerdere[vraag.id] ?? []).length) {
+        setKeuzeFout(true);
+        return;
+      }
       naarStap(stap + 1);
       return;
     }
-    const nuFout = controleer(F.meldingen, naam, email, telefoon, website);
+    const nuFout = controleer(F.meldingen, naam, telefoon, website);
     const eerste = VELDEN.find((v) => nuFout[v]);
     if (eerste) {
       setGeprobeerd(true);
@@ -195,10 +235,10 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
       kanaal: meta.bron ?? "direct",
       reel: meta.reel ?? "",
       vsl_procent: kijkProcent(VSL.id) ?? 0,
-      rol: inHetNederlands(VRAGEN, "rol", antwoorden.rol),
-      grootte: inHetNederlands(VRAGEN, "grootte", antwoorden.grootte),
-      meeste_tijd: inHetNederlands(VRAGEN, "tijd", antwoorden.tijd),
-      eerst: (antwoorden.bericht ?? "").trim(),
+      rol: gekozenNl("rol")[0] ?? "",
+      grootte: gekozenNl("grootte")[0] ?? "",
+      // Meerdere antwoorden (sinds 10/12): een lijst. De open vraag "eerst" bestaat niet meer.
+      meeste_tijd: gekozenNl("tijd"),
       // De eerste link van het bezoek (met utm_campaign en utm_content), zodat de advertentie zichtbaar is in Tuesday.
       pagina: lead.pagina,
       kijkbeurt: kijk ? { id: kijk.id, dag: kijk.dag } : null,
@@ -211,7 +251,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: timer.signal,
-        body: JSON.stringify({ naam: naam.trim(), email: email.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: website.trim(), bericht: bericht(), website: honing, bron, hub, herkomst: lead.herkomst, ...bescherming.velden() }),
+        body: JSON.stringify({ naam: naam.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: websiteNetjes(website), bericht: bericht(), website: honing, bron, hub, herkomst: lead.herkomst, ...bescherming.velden() }),
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);
@@ -292,18 +332,21 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
         {/* Nieuwe vraag: zakt zacht op zijn plaats, zonder eerst te verdwijnen (geen flikkering onder de balk). */}
         <div key={stap} className="hub-stap-in mt-2">
           <Vraag zin={vraag.vraag} id={`${id}-vraag`} />
+          {vraag.soort === "keuze" && vraag.meer && vraag.hint && <p className="mt-2 text-[0.9375rem] text-[#6C7590]">{vraag.hint}</p>}
 
           {vraag.soort === "keuze" && (
-            <div className="mt-5 grid gap-2.5" role="group" aria-labelledby={`${id}-vraag`}>
+            <div className={`grid ${vraag.meer ? "mt-4 gap-2" : "mt-5 gap-2.5"}`} role="group" aria-labelledby={`${id}-vraag`}>
               {(vraag.opties ?? []).map((optie, i) => {
-                const gekozen = antwoorden[vraag.id] === optie;
+                const gekozen = vraag.meer ? (meerdere[vraag.id] ?? []).includes(optie) : antwoorden[vraag.id] === optie;
                 return (
                   <button
                     key={optie}
                     type="button"
                     onClick={() => kies(optie)}
                     aria-pressed={gekozen}
-                    className="hp-keuze flex min-h-[3.25rem] w-full items-center gap-3 rounded-xl border border-[#1A2D63]/15 bg-white px-3 py-2.5 text-left text-[1rem] text-[#1A2D63] sm:max-w-[30rem]"
+                    className={`hp-keuze flex w-full items-center gap-3 rounded-xl border px-3 text-left text-[1rem] text-[#1A2D63] sm:max-w-[30rem] ${
+                      vraag.meer ? "min-h-[2.875rem] py-2" : "min-h-[3.25rem] py-2.5"
+                    } ${gekozen && vraag.meer ? "border-[#1A2D63] bg-[#F5F7FB]" : "border-[#1A2D63]/15 bg-white"}`}
                   >
                     <span
                       className={`flex h-7 w-7 flex-none items-center justify-center rounded-md border text-[0.8125rem] font-semibold ${
@@ -319,34 +362,35 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
               })}
             </div>
           )}
-
-          {vraag.soort === "tekst" && (
-            <div className="mt-5">
-              <label htmlFor={`${id}-bericht`} className="mb-2 block text-[0.9375rem] text-[#6C7590]">
-                {vraag.hint}
-              </label>
-              <textarea
-                id={`${id}-bericht`}
-                required
-                rows={3}
-                autoFocus
-                value={antwoorden.bericht ?? ""}
-                onChange={(e) => setAntwoorden((a) => ({ ...a, bericht: e.target.value }))}
-                placeholder={vraag.placeholder}
-                className={`${VELD} resize-y`}
-              />
-            </div>
+          {keuzeFout && vraag.meer && (
+            <p role="alert" className="mt-3 text-[0.875rem] text-red-700">
+              {F.meldingen.keuze}
+            </p>
           )}
 
           {vraag.soort === "gegevens" && (
             <>
               {vraag.sub && <p className="mt-2 text-[1rem] leading-[1.55] text-[#3D4766]">{vraag.sub}</p>}
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <Invoer id={`${id}-naam`} label={F.velden.naam} type="text" autoComplete="name" waarde={naam} zet={setNaam} fout={fouten.naam} />
-                <Invoer id={`${id}-email`} label={F.velden.email} type="email" autoComplete="email" waarde={email} zet={setEmail} fout={fouten.email} />
+                <Invoer id={`${id}-naam`} label={F.velden.naam} type="text" autoComplete="given-name" waarde={naam} zet={setNaam} fout={fouten.naam} />
                 <Invoer id={`${id}-telefoon`} label={F.velden.telefoon} type="tel" autoComplete="tel" waarde={telefoon} zet={setTelefoon} fout={fouten.telefoon} />
-                {/* Tekst in plaats van type="url": zo mag "jouwbedrijf.be" zonder https:// ervoor. */}
-                <Invoer id={`${id}-website`} label={F.velden.website} type="text" inputMode="url" autoComplete="url" placeholder={F.velden.websiteHint} waarde={website} zet={setWebsite} fout={fouten.website} />
+                {/* Tekst in plaats van type="url": "jouwbedrijf.be" volstaat. Bij het verlaten van het veld maken
+                    we er zelf de korte vorm van (websiteNetjes), wat de bezoeker ook plakte. */}
+                <div className="sm:col-span-2">
+                  <Invoer
+                    id={`${id}-website`}
+                    label={F.velden.website}
+                    type="text"
+                    inputMode="url"
+                    autoComplete="url"
+                    placeholder={F.velden.websiteHint}
+                    uitleg={F.velden.websiteUitleg}
+                    waarde={website}
+                    zet={setWebsite}
+                    bijVerlaten={() => setWebsite((w) => websiteNetjes(w))}
+                    fout={fouten.website}
+                  />
+                </div>
               </div>
               {bescherming.extraVelden}
               {/* Honeypot: voor mensen onzichtbaar, bots vullen het in. */}
@@ -364,7 +408,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
           </p>
         )}
 
-        {vraag.soort !== "keuze" && (
+        {(vraag.soort !== "keuze" || vraag.meer) && (
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button type="submit" disabled={status === "bezig"} className="hp-btn hp-btn--primary hp-btn--lg w-full sm:w-auto">
               {laatste ? (status === "bezig" ? F.bezig : F.verstuur) : F.volgende}
@@ -391,18 +435,23 @@ function Invoer({
   autoComplete,
   inputMode,
   placeholder,
+  uitleg,
   waarde,
   zet,
+  bijVerlaten,
   fout,
 }: {
   id: string;
   label: string;
-  type: "text" | "email" | "tel";
+  type: "text" | "tel";
   autoComplete: string;
   inputMode?: "url";
   placeholder?: string;
+  /** Een korte zin onder het veld (verdwijnt als er een melding staat). */
+  uitleg?: string;
   waarde: string;
   zet: (v: string) => void;
+  bijVerlaten?: () => void;
   fout?: string;
 }) {
   return (
@@ -419,13 +468,20 @@ function Invoer({
         placeholder={placeholder}
         value={waarde}
         onChange={(e) => zet(e.target.value)}
+        onBlur={bijVerlaten}
+        {...(inputMode === "url" ? { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } : {})}
         aria-invalid={fout ? true : undefined}
-        aria-describedby={fout ? `${id}-fout` : undefined}
+        aria-describedby={fout ? `${id}-fout` : uitleg ? `${id}-uitleg` : undefined}
         className={`${VELD} ${fout ? VELD_FOUT : ""}`}
       />
       {fout && (
         <p id={`${id}-fout`} className="mt-1.5 text-[0.8125rem] leading-[1.4] text-red-700">
           {fout}
+        </p>
+      )}
+      {!fout && uitleg && (
+        <p id={`${id}-uitleg`} className="mt-1.5 text-[0.8125rem] leading-[1.4] text-[#6C7590]">
+          {uitleg}
         </p>
       )}
     </div>

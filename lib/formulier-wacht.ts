@@ -152,11 +152,14 @@ export async function vergeet(id: string | null): Promise<void> {
     .catch(() => undefined);
 }
 
-/** Hooguit één PAPI-seintje per e-mailadres per dag. true = mag; zet meteen het merkje. */
-export async function papiMagVandaag(email: string): Promise<boolean> {
+/**
+ * Hooguit één PAPI-seintje per persoon per dag. `wie` is het e-mailadres, of (het hubformulier vraagt er
+ * sinds 10/12 geen meer) de cijfers van het telefoonnummer. true = mag; zet meteen het merkje.
+ */
+export async function papiMagVandaag(wie: string): Promise<boolean> {
   try {
     const dag = new Date().toISOString().slice(0, 10);
-    const sleutel = `papi/${dag}/${await hash(email.trim().toLowerCase())}`;
+    const sleutel = `papi/${dag}/${await hash(wie.trim().toLowerCase())}`;
     const s = store();
     if (await s.get(sleutel, { type: "text" })) return false;
     await s.set(sleutel, new Date().toISOString());
