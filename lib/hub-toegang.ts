@@ -12,6 +12,8 @@
  * materiaal) blijft wel bewaard, alleen op dit toestel, voor de begroeting ("Succes ermee, Jan!").
  */
 
+import { leesHerkomst } from "./herkomst";
+
 const SLEUTEL = "finit_hub_toegang";
 const COOKIE = "finit_hub_toegang";
 const JAAR = 60 * 60 * 24 * 365;
@@ -68,7 +70,20 @@ export interface Aanvraag {
   website?: string;
 }
 
-async function stuur(a: Aanvraag): Promise<"ok" | "ongeldig" | "mislukt"> {
+/**
+ * Via welke advertentie of campagne dit bezoek kwam (lib/herkomst.ts), voor de melding aan Alex bij
+ * een nieuwe inschrijving en om een test (TEST-…) te herkennen. De server bewaart dit niet.
+ */
+function advertentie(): { ad?: string; campagne?: string } {
+  try {
+    const h = leesHerkomst();
+    return { ...(h.utm_content ? { ad: h.utm_content } : {}), ...(h.utm_campaign ? { campagne: h.utm_campaign } : {}) };
+  } catch {
+    return {}; // de herkomst mag een inschrijving nooit tegenhouden
+  }
+}
+
+async function stuur(a: Aanvraag & { ad?: string; campagne?: string }): Promise<"ok" | "ongeldig" | "mislukt"> {
   try {
     const res = await fetch("/api/hub-toegang", {
       method: "POST",
@@ -89,7 +104,7 @@ async function stuur(a: Aanvraag): Promise<"ok" | "ongeldig" | "mislukt"> {
  * we het adres bij het volgende bezoek opnieuw.
  */
 export async function vraagToegang(a: Aanvraag): Promise<"ok" | "ongeldig"> {
-  const uitkomst = await stuur(a);
+  const uitkomst = await stuur({ ...a, ...advertentie() });
   if (uitkomst === "ongeldig") return "ongeldig";
   const sinds = new Date().toISOString();
   const naam = a.voornaam ? { voornaam: a.voornaam } : {};

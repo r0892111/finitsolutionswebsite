@@ -62,3 +62,31 @@ export function leadMeldingTekst(m: LeadMelding): string {
   if (m.tuesday === "ok" && m.mail) regels.push("Mail: aangenomen door Brevo.");
   return regels.join("\n");
 }
+
+export interface InschrijvingMelding {
+  domein: string; // enkel wat na de @ staat; het adres zelf staat in Tuesday en Brevo
+  bron: string; // "Meta-ads", "Instagram", "Website", …
+  ad: string; // de naam van de advertentie of campagne (lib/linknaam.ts), of ""
+  post: string; // de code van de post (R012), of ""
+  pagina: string; // "hub" of "Gratis materiaal"
+  mails: boolean; // vinkte hij de mails aan?
+  link: string; // het item in Tuesday
+  tuesday: "off" | "ok" | "failed";
+}
+
+/**
+ * De melding bij een nieuw adres op de mailinglijst (Alex, 10/12). Zelfde regels als de leadmelding:
+ * platte tekst, geen persoonsgegevens (dus niet het adres zelf, enkel het domein) en een link naar
+ * het item in Tuesday, waar het adres staat.
+ */
+export function inschrijvingMeldingTekst(m: InschrijvingMelding): string {
+  const bron = [m.bron || "onbekend", m.ad ? `ad ${m.ad}` : "", m.post ? `post ${m.post}` : ""].filter(Boolean).join(", ");
+  const regels = [
+    `Nieuwe inschrijving mailinglijst: een adres op ${m.domein || "onbekend domein"}`,
+    `Bron: ${bron}`,
+    `Pagina: ${m.pagina}`,
+    `Mails: ${m.mails ? "ja" : "nee"}`,
+  ];
+  regels.push(m.tuesday === "ok" ? `Tuesday: ${m.link}` : "Tuesday: item aanmaken MISLUKT. Het adres staat in Brevo.");
+  return regels.join("\n");
+}

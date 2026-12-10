@@ -20,12 +20,19 @@
  * (Alex, 26/11): apart van de leads en zonder status, zodat niemand het voor een
  * aanvraag houdt. Mislukt Tuesday, dan merkt de bezoeker niets (lib/tuesday.ts).
  *
+ * Bij zo'n nieuw adres gaat ook een korte melding naar Telegram (Alex, 10/12), via dezelfde bot
+ * als de leadmelding (lib/telegram-melding.ts: TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID). Zonder
+ * het adres zelf: het domein, de bron (kanaal, advertentie, post), de pagina en de link naar het
+ * item in Tuesday. Niet bij een test, niet bij een adres dat Brevo al kende.
+ *
  * Env: BREVO_API_KEY (verplicht, dezelfde als het contactformulier),
  *      BREVO_HUB_LIJST_ID (optioneel, het nummer van de lijst in Brevo),
  *      CRM_API_TOKEN of CRM_SOCIALS_TOKEN (optioneel) — sleutel voor Tuesday. Nooit loggen.
  */
 import type { Handler, HandlerEvent } from "@netlify/functions";
-import { kanaalLabel, naarTuesday, TUESDAY } from "../../lib/tuesday";
+import { kanaalLabel, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
+import { inschrijvingMeldingTekst, telegramMelding } from "../../lib/telegram-melding";
+import { linkNaam } from "../../lib/linknaam";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const BREVO = "https://api.brevo.com/v3/contacts";
@@ -66,6 +73,10 @@ export const handler: Handler = async (event: HandlerEvent) => {
   const reel = schoon(body.reel, 12).toUpperCase();
   // Alleen de aparte pagina krijgt een eigen waarde; al de rest (hub, promptpagina's) blijft "hub".
   const medium = schoon(body.plek, 40) === "gratis-materiaal" ? "gratis-materiaal" : "hub";
+  // De advertentie (of campagne) uit de link, enkel voor de Telegram-melding; wordt nergens bewaard.
+  const ad = linkNaam(body.ad) ?? linkNaam(body.campagne) ?? "";
+  // Een test (voornaam, ad, campagne of post begint met "test") geeft geen melding.
+  const isTest = [voornaam, linkNaam(body.ad), linkNaam(body.campagne), reel].some((v) => /^test/i.test(v ?? ""));
 
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) {
@@ -115,7 +126,7 @@ export const handler: Handler = async (event: HandlerEvent) => {
 
   // Alleen een nieuw adres naar Tuesday: een bestaand staat er al (of kwam van vóór 26/11).
   if (nieuwContact) {
-    await naarTuesday(
+    const tuesday = await naarTuesdayMetId(
       TUESDAY.socials,
       {
         name: voornaam ? `${voornaam} (${email})` : email,
@@ -129,6 +140,28 @@ export const handler: Handler = async (event: HandlerEvent) => {
       },
       "hub-toegang",
     );
+    // Melding op Telegram (Alex, 10/12), enkel bij een nieuw adres (een tweede inschrijving van
+    // hetzelfde adres komt hier niet) en niet bij een test. Melden mag nooit iets breken: de
+    // inschrijving is op dit punt al gelukt, wat Telegram ook doet.
+    try {
+      if (!isTest) {
+        await telegramMelding(
+          inschrijvingMeldingTekst({
+            domein: email.split("@")[1] ?? "",
+            bron: kanaalLabel(bron),
+            ad,
+            post: reel,
+            pagina: medium === "gratis-materiaal" ? "Gratis materiaal" : "hub",
+            mails,
+            link: tuesdayItemLink(TUESDAY.socials, tuesday.id),
+            tuesday: tuesday.status,
+          }),
+          "hub-toegang",
+        );
+      }
+    } catch (err) {
+      console.error("hub-toegang: melding mislukt", err instanceof Error ? err.name : "onbekende fout");
+    }
   }
 
   // Bewijs van toestemming, zonder het adres zelf in de logs.
