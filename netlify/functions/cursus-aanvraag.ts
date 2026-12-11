@@ -23,7 +23,7 @@
  * TURNSTILE_SECRET_KEY (optioneel). Nooit loggen.
  */
 import type { Context } from "@netlify/functions";
-import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
+import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 import { CURSUS_GROEP, domein, websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
 import { eersteStap, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
@@ -87,11 +87,12 @@ export default async (req: Request, context: Context): Promise<Response> => {
 
   const naam = eenRegel(tekst(body.naam, 120));
   const email = tekst(body.email, 200);
-  const telefoon = tekst(body.telefoonnummer, 40);
+  // Het nummer zoals we het bewaren ("+32 470 12 34 56"), of "" als het niet klopt (lib/contact-velden.ts).
+  const telefoon = telefoonNetjes(tekst(body.telefoonnummer, 40));
   const website = tekst(body.bedrijfswebsite, 200);
   if (naam.length < 2) return json(400, { error: "missing_naam" });
   if (!EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
-  if (!telefoonOk(telefoon)) return json(400, { error: "invalid_telefoon" });
+  if (!telefoon) return json(400, { error: "invalid_telefoon" });
   if (!websiteOk(website)) return json(400, { error: "invalid_website" });
 
   const c = (body.cursus && typeof body.cursus === "object" ? body.cursus : {}) as Record<string, unknown>;

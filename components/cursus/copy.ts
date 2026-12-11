@@ -107,7 +107,7 @@ export const CURSUS = {
       emailLeeg: "Vul je e-mailadres in.",
       email: "Dit e-mailadres klopt niet. Kijk het even na.",
       telefoonLeeg: "Vul je telefoonnummer in.",
-      telefoon: "Dit telefoonnummer klopt niet. Bijvoorbeeld 0470 12 34 56 of +32 470 12 34 56.",
+      telefoon: "Vul een geldig telefoonnummer in, bijvoorbeeld 0470 12 34 56.",
       websiteLeeg: "Vul de website van je bedrijf in.",
       website: "Deze website klopt niet. Bijvoorbeeld jouwbedrijf.be.",
     },

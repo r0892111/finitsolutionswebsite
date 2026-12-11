@@ -55,7 +55,7 @@
  */
 import type { Context } from "@netlify/functions";
 import { createMondayItem, mondayConfigFromEnv } from "../../lib/monday/create-item";
-import { EMAIL_RE, telefoonOk } from "../../lib/contact-velden";
+import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 // Dezelfde websitecontrole als het cursusformulier.
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { eigenPagina } from "../../lib/eigen-pagina";
@@ -120,6 +120,12 @@ function tijdKeuzes(v: unknown): string[] {
     if (ok && !uit.includes(ok)) uit.push(ok);
   }
   return uit;
+}
+
+/** Het korte label van een vraag op de hub ("Rol", "Aantal mensen", "Meeste tijd"), zoals in components/hub/copy.ts. */
+function hubLabel(vraagId: string): string {
+  const vraag = HUB.formulier.vragen.find((q) => q.id === vraagId);
+  return vraag && "label" in vraag ? String(vraag.label) : vraagId;
 }
 
 function pickStr(v: unknown, max = 200): string {
@@ -211,7 +217,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // De honeypot (`website`, `controle`) zit in de wacht hieronder, na de controle van de velden.
   const naam = eenRegel(pickStr(body.naam, 120));
   const email = pickStr(body.email, 200);
-  const telefoon = pickStr(body.telefoonnummer, 40);
+  // Het nummer zoals we het bewaren ("+32 470 12 34 56"), of "" als het niet klopt (lib/contact-velden.ts).
+  const telefoonRuw = pickStr(body.telefoonnummer, 40);
+  const telefoon = telefoonNetjes(telefoonRuw);
   let bedrijfswebsite = pickStr(body.bedrijfswebsite, 200);
   const bericht = pickStr(body.bericht, 3000);
   const bron = pickStr(body.bron, 300) || "onbekend";
@@ -232,7 +240,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // (de pagina stond nog open van voor de livegang), moet een geldig adres geven.
   if ((email || !vanHub) && !EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
   if (vanHub && naam.length < 2) return json(400, { error: "missing_naam" });
-  if (vanHub && !telefoonOk(telefoon)) return json(400, { error: "invalid_telefoon" });
+  // Op elk formulier (Alex, 10/12, na een aanvraag met 0000000): wie een nummer geeft, geeft een echt nummer.
+  // Op de hub en de homepage is het verplicht; de browser doet dezelfde controle en toont de melding bij het veld.
+  if ((telefoonRuw || vanHub) && !telefoon) return json(400, { error: "invalid_telefoon" });
   // Zonder e-mailadres is de website het enige waarmee we het bedrijf vinden (PAPI): dan verplicht.
   if (vanHub && !email && !websiteOk(bedrijfswebsite)) return json(400, { error: "invalid_website" });
   // Met e-mailadres (oud formaat) bleef de website optioneel: een onzinwaarde gaat niet naar Tuesday.
@@ -243,7 +253,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // gratis resources). Dezelfde controles als in de browser.
   const isStart = /^https:\/\/finitsolutions\.be\/(en\/)?#startgesprek$/.test(bron);
   if (isStart && naam.length < 2) return json(400, { error: "missing_naam" });
-  if (isStart && !telefoonOk(telefoon)) return json(400, { error: "invalid_telefoon" });
+  if (isStart && !telefoon) return json(400, { error: "invalid_telefoon" });
   if (isStart && !websiteOk(bedrijfswebsite)) return json(400, { error: "invalid_website" });
 
   // Bots, vreemde sites, dubbels en een vloed stoppen hier (zie lib/formulier-wacht.ts).
@@ -346,17 +356,29 @@ export default async (req: Request, context: Context): Promise<Response> => {
         ? `<p style="margin:8px 0 0;font-size:14px;color:#b45309">Tuesday: item aanmaken mislukt, voeg deze manueel toe op het bord ${bord}.</p>`
         : "";
 
-  const rijen: Array<[string, string]> = [
-    ["Naam", naam],
+  // Alle velden van het formulier, in de volgorde van het formulier (Alex, 10/12: de keuzevragen stonden
+  // niet in de tabel, enkel als losse tekst eronder). Een vraag met meerdere antwoorden wordt een lijstje.
+  // De antwoorden van de hub komen uit de gecontroleerde velden (leesHub), niet uit de tekst van de browser.
+  const rijen: Array<[string, string | string[]]> = [];
+  if (hub) {
+    rijen.push([hubLabel("rol"), hub.rol || "—"], [hubLabel("grootte"), hub.grootte || "—"], [hubLabel("tijd"), hub.meesteTijd.length ? hub.meesteTijd : "—"]);
+    if (hub.eerst) rijen.push(["Wil als eerste", hub.eerst]);
+  }
+  rijen.push(
+    [hub ? "Voornaam" : "Naam", naam],
     ["E-mail", email || "— (niet gevraagd op de hub: vraag het aan de telefoon)"],
     ["Telefoon", telefoon || "—"],
-    ["Website", bedrijfswebsite || "—"],
-    ["Pagina", bron],
-  ];
+    ["Website", bedrijfswebsite || "—"]
+  );
+  if (hub) rijen.push(["Video bekeken", hub.vslProcent > 0 ? `tot ${hub.vslProcent} %` : "niet in dit bezoek"]);
+  rijen.push(["Pagina", bron]);
   // Via welk kanaal en welke advertentie de lead binnenkwam (lib/herkomst.ts).
   if (herkomst) rijen.push(["Herkomst", herkomstRegel(herkomst)]);
 
-  const isVraag = bericht.length > 0;
+  // Het bericht van de hub is de samenvatting die de browser maakt van dezelfde antwoorden: die staan nu
+  // in de tabel, en de mail heet een aanvraag. Zonder leesbare hub-velden (zou niet mogen) blijft het
+  // bericht als vangnet staan.
+  const isVraag = bericht.length > 0 && !hub;
   const titel = isVraag ? "Nieuwe vraag via de website" : "Nieuwe aanvraag via de website";
   const onderwerp = isVraag ? `Nieuwe vraag: ${naam}` : `Nieuwe aanvraag: ${naam}`;
 
@@ -367,7 +389,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
         ${rijen
           .map(
             ([k, v]) =>
-              `<tr><td style="color:#6C7590">${k}</td><td><strong>${esc(v)}</strong></td></tr>`
+              `<tr><td style="color:#6C7590;vertical-align:top">${esc(k)}</td><td><strong>${
+                Array.isArray(v) ? v.map((x) => `&bull; ${esc(x)}`).join("<br>") : esc(v)
+              }</strong></td></tr>`
           )
           .join("")}
       </table>

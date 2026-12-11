@@ -155,7 +155,7 @@ export const HUB = {
       keuze: "Duid minstens één antwoord aan.",
       naam: "Vul je voornaam in.",
       telefoonLeeg: "Vul je telefoonnummer in.",
-      telefoon: "Dit telefoonnummer klopt niet. Bijvoorbeeld 0470 12 34 56 of +32 470 12 34 56.",
+      telefoon: "Vul een geldig telefoonnummer in, bijvoorbeeld 0470 12 34 56.",
       websiteLeeg: "Vul de website van je bedrijf in.",
       website: "Deze website klopt niet. Bijvoorbeeld jouwbedrijf.be.",
     },
