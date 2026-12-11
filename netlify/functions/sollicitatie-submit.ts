@@ -26,6 +26,7 @@
 import type { Handler, HandlerEvent } from "@netlify/functions";
 import { BIJLAGEN, extensie, isStudent, PROFIELEN, vindVacature, type Profiel } from "../../lib/vacatures";
 import { naarTuesday, TUESDAY } from "../../lib/tuesday";
+import { telefoonNetjes } from "../../lib/contact-velden";
 // Escapen houdt de HTML heel, ook { en } (Brevo leest de mail als sjabloon, zie lib/brevo-mail.ts).
 import { esc, zonderAccoladesHtml, zonderAccoladesTekst } from "../../lib/brevo-mail";
 
@@ -113,7 +114,9 @@ export const handler: Handler = async (event: HandlerEvent) => {
   const profiel = pickStr(body.profiel, 20) as Profiel;
   const naam = pickStr(body.naam, 120);
   const email = pickStr(body.email, 200);
-  const telefoon = pickStr(body.telefoon, 40);
+  // Het nummer zoals we het bewaren ("+32 470 12 34 56"), of "" als het niet klopt (lib/contact-velden.ts).
+  const telefoonRuw = pickStr(body.telefoon, 40);
+  const telefoon = telefoonNetjes(telefoonRuw);
   const studierichting = pickStr(body.studierichting, 150);
   const studiejaar = pickStr(body.studiejaar, 60);
   const motivatie = pickStr(body.motivatie, 6000);
@@ -125,7 +128,8 @@ export const handler: Handler = async (event: HandlerEvent) => {
   if (!vacature.profielen.includes(profiel)) return json(400, { error: "invalid_profiel" });
   if (!naam) return json(400, { error: "missing_naam" });
   if (!EMAIL_RE.test(email)) return json(400, { error: "invalid_email" });
-  if (!telefoon) return json(400, { error: "missing_telefoon" });
+  if (!telefoonRuw) return json(400, { error: "missing_telefoon" });
+  if (!telefoon) return json(400, { error: "invalid_telefoon" });
   if (!motivatie) return json(400, { error: "missing_motivatie" });
   if (isStudent(profiel) && (!studierichting || !studiejaar)) return json(400, { error: "missing_studie" });
   if (body.toestemming !== true) return json(400, { error: "missing_toestemming" });

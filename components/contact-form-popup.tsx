@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
 import { useBescherming } from "@/components/formulier-bescherming";
+import { TELEFOON_FOUT, telefoonOk } from "@/lib/contact-velden";
 
 // ============================================
 // TYPES
@@ -138,10 +139,17 @@ export function EmbeddedContactForm() {
     email: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Een nummer dat niet klopt (Alex, 10/12): melding onder het veld, de rest blijft staan.
+  const [telefoonFout, setTelefoonFout] = useState(false);
   const { showLoader, submitForm, error, extraVelden } = useFormSubmit();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!telefoonOk(formData.telefoonnummer)) {
+      setTelefoonFout(true);
+      return;
+    }
+    setTelefoonFout(false);
     setIsSubmitting(true);
     const ok = await submitForm(formData);
     if (!ok) setIsSubmitting(false);
@@ -215,8 +223,10 @@ export function EmbeddedContactForm() {
             }))
           }
           className="w-full px-4 py-2.5 rounded-xl border border-[#1A2D63]/15 bg-white text-[#1A2D63] font-instrument text-base placeholder:text-[#475D8F]/40 focus:outline-none focus:ring-2 focus:ring-[#1A2D63]/20 focus:border-[#1A2D63]/30 transition-all"
-          placeholder="+32 495 123 456"
+          placeholder="0470 12 34 56"
+          aria-invalid={telefoonFout}
         />
+        {telefoonFout && <p role="alert" className="mt-1.5 font-instrument text-sm text-red-700">{TELEFOON_FOUT.nl}</p>}
       </div>
 
       {error && (
@@ -253,6 +263,8 @@ export function ContactFormPopup({ isOpen, onClose }: ContactFormPopupProps) {
     email: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Een nummer dat niet klopt (Alex, 10/12): melding onder het veld, de rest blijft staan.
+  const [telefoonFout, setTelefoonFout] = useState(false);
   const { showLoader, submitForm, error, extraVelden } = useFormSubmit();
 
   // Lock body scroll when open
@@ -288,6 +300,11 @@ export function ContactFormPopup({ isOpen, onClose }: ContactFormPopupProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!telefoonOk(formData.telefoonnummer)) {
+      setTelefoonFout(true);
+      return;
+    }
+    setTelefoonFout(false);
     setIsSubmitting(true);
     const ok = await submitForm(formData);
     if (!ok) setIsSubmitting(false);
@@ -400,8 +417,10 @@ export function ContactFormPopup({ isOpen, onClose }: ContactFormPopupProps) {
                   }))
                 }
                 className="w-full px-4 py-3.5 rounded-xl border border-[#1A2D63]/15 bg-white text-[#1A2D63] font-instrument text-base placeholder:text-[#475D8F]/40 focus:outline-none focus:ring-2 focus:ring-[#1A2D63]/20 focus:border-[#1A2D63]/30 transition-all"
-                placeholder="+32 495 123 456"
+                placeholder="0470 12 34 56"
+                aria-invalid={telefoonFout}
               />
+              {telefoonFout && <p role="alert" className="mt-1.5 font-instrument text-sm text-red-700">{TELEFOON_FOUT.nl}</p>}
             </div>
 
             {error && (

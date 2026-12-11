@@ -18,7 +18,7 @@ import { ArrowRight } from "lucide-react";
 import { useBescherming } from "@/components/formulier-bescherming";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
-import { EMAIL_RE, telefoonOk, websiteOk } from "@/lib/contact-velden";
+import { EMAIL_RE, TELEFOON_FOUT, telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import type { Copy, Taal } from "./copy";
 
@@ -36,14 +36,14 @@ const FOUTEN: Record<Taal, { naam: string; email: string; telefoon: string; webs
   nl: {
     naam: "Vul je naam in.",
     email: "Vul een geldig e-mailadres in, bijvoorbeeld naam@jouwbedrijf.be.",
-    telefoon: "Vul een telefoonnummer in waarop we je kunnen bereiken, bijvoorbeeld 0470 12 34 56.",
+    telefoon: TELEFOON_FOUT.nl,
     website: "Vul de website van je bedrijf in, bijvoorbeeld jouwbedrijf.be.",
     optioneel: "optioneel",
   },
   en: {
     naam: "Enter your name.",
     email: "Enter a valid email address, for example name@yourcompany.be.",
-    telefoon: "Enter a phone number we can reach you on, for example 0470 12 34 56.",
+    telefoon: TELEFOON_FOUT.en,
     website: "Enter your company website, for example yourcompany.be.",
     optioneel: "optional",
   },

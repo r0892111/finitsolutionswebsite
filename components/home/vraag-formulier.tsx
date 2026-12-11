@@ -18,6 +18,7 @@ import { herkomstVelden } from "@/lib/herkomst";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { VRAAG } from "./copy";
 import { useBescherming } from "@/components/formulier-bescherming";
+import { TELEFOON_FOUT, telefoonOk } from "@/lib/contact-velden";
 
 const SUBMIT_URL = "/api/contact-submit";
 const TIMEOUT_MS = 10000;
@@ -48,10 +49,18 @@ export function VraagFormulier({
   const [bericht, setBericht] = useState("");
   const [website, setWebsite] = useState(""); // honeypot: onzichtbaar, blijft leeg bij mensen
   const [status, setStatus] = useState<Status>("leeg");
+  // Een nummer dat niet klopt (Alex, 10/12): melding onder het veld, de rest van het formulier blijft staan.
+  const [telefoonFout, setTelefoonFout] = useState(false);
   const bescherming = useBescherming(); // aanvraag_id, invultijd, tweede honeypot, Turnstile
 
   const verstuur = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (metTelefoon && !telefoonOk(telefoonnummer)) {
+      setTelefoonFout(true);
+      document.getElementById(`${id}-telefoon`)?.focus();
+      return;
+    }
+    setTelefoonFout(false);
     setStatus("bezig");
     pushEvent("form_submit", { location });
 
@@ -107,7 +116,8 @@ export function VraagFormulier({
         {metTelefoon && (
           <div>
             <label htmlFor={`${id}-telefoon`} className={LABEL}>{VRAAG.telefoon}</label>
-            <input id={`${id}-telefoon`} type="tel" required autoComplete="tel" value={telefoonnummer} onChange={(e) => setTelefoonnummer(e.target.value)} className={VELD} />
+            <input id={`${id}-telefoon`} type="tel" required autoComplete="tel" value={telefoonnummer} onChange={(e) => { setTelefoonnummer(e.target.value); if (telefoonFout && telefoonOk(e.target.value)) setTelefoonFout(false); }} className={`${VELD} ${telefoonFout ? "border-red-400" : ""}`} aria-invalid={telefoonFout} aria-describedby={telefoonFout ? `${id}-telefoon-fout` : undefined} />
+            {telefoonFout && <p id={`${id}-telefoon-fout`} role="alert" className="mt-1.5 text-[0.8125rem] leading-[1.45] text-[#b42318]">{TELEFOON_FOUT.nl}</p>}
           </div>
         )}
         {/* Tekst in plaats van type="url": zo mag "jouwbedrijf.be" zonder https:// ervoor. */}

@@ -121,7 +121,7 @@ export const HUB_EN: HubTekst = {
       keuze: "Please pick at least one answer.",
       naam: "Please enter your first name.",
       telefoonLeeg: "Please enter your phone number.",
-      telefoon: "This phone number doesn't look right. For example +32 470 12 34 56.",
+      telefoon: "Enter a valid phone number, for example +32 470 12 34 56.",
       websiteLeeg: "Please enter your company's website.",
       website: "This website doesn't look right. For example yourcompany.be.",
     },

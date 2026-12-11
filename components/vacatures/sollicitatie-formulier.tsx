@@ -21,6 +21,7 @@ import { pushEvent } from "@/lib/analytics";
 import { ALEX_INSTAGRAM_URL, ALEX_TIKTOK_URL, CONTACT_EMAIL } from "@/lib/finit-links";
 import { BIJLAGEN, extensie, isStudent, PROFIELEN, vindVacature, VACATURES, type Profiel } from "@/lib/vacatures";
 import { VAC } from "./copy";
+import { TELEFOON_FOUT, telefoonOk } from "@/lib/contact-velden";
 
 const SUBMIT_URL = "/api/sollicitatie-submit";
 const TIMEOUT_MS = 10000;
@@ -87,6 +88,7 @@ export function SollicitatieFormulier({
   const [naam, setNaam] = useState("");
   const [email, setEmail] = useState("");
   const [telefoon, setTelefoon] = useState("");
+  const [telefoonFout, setTelefoonFout] = useState(false);
   const [studierichting, setStudierichting] = useState("");
   const [studiejaar, setStudiejaar] = useState("");
   const [motivatie, setMotivatie] = useState("");
@@ -136,6 +138,15 @@ export function SollicitatieFormulier({
       document.getElementById(`${id}-keuzes`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    // Een nummer dat niet klopt: melding onder het veld, de rest van het formulier blijft staan.
+    if (!telefoonOk(telefoon)) {
+      setTelefoonFout(true);
+      const veld = document.getElementById(`${id}-telefoon`);
+      veld?.focus({ preventScroll: true });
+      veld?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setTelefoonFout(false);
     setStatus("bezig");
     pushEvent("form_submit", { location: "vacatures", vacature: gekozen.id, profiel: huidigProfiel, bijlagen: String(bestanden.length), link: link ? "ja" : "nee" });
 
@@ -252,7 +263,8 @@ export function SollicitatieFormulier({
         </div>
         <div>
           <label htmlFor={`${id}-telefoon`} className={LABEL}>{VAC.form.telefoon}</label>
-          <input id={`${id}-telefoon`} type="tel" required autoComplete="tel" value={telefoon} onChange={(e) => setTelefoon(e.target.value)} className={VELD} />
+          <input id={`${id}-telefoon`} type="tel" required autoComplete="tel" value={telefoon} onChange={(e) => { setTelefoon(e.target.value); if (telefoonFout && telefoonOk(e.target.value)) setTelefoonFout(false); }} className={`${VELD} ${telefoonFout ? "border-red-400" : ""}`} aria-invalid={telefoonFout} aria-describedby={telefoonFout ? `${id}-telefoon-fout` : undefined} />
+          {telefoonFout && <p id={`${id}-telefoon-fout`} role="alert" className="mt-1.5 text-[0.8125rem] leading-[1.45] text-[#b42318]">{TELEFOON_FOUT.nl}</p>}
         </div>
         {student && (
           <>
