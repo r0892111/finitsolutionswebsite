@@ -131,6 +131,13 @@
   status = 200
   force = true
 
+# Anonieme meting van de promptpagina uit de Instagram-DM (/p/brein/), geen cookie, sinds 14/12.
+[[redirects]]
+  from = "/api/prompt-bezoek"
+  to = "/.netlify/functions/prompt-bezoek"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/vsl-cijfers"
   to = "/.netlify/functions/vsl-cijfers"

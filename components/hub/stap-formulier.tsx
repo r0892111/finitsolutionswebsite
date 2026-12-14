@@ -25,12 +25,17 @@
  * foute veld. De server controleert naam, e-mail en telefoon opnieuw
  * (lib/contact-velden.ts); de website bewust niet, zodat wie de pagina nog
  * open had van voor de livegang zijn aanvraag niet kwijtraakt.
+ *
+ * Sinds 14/12 staat hetzelfde formulier ook op de promptpagina uit de Instagram-DM (/p/brein/): `plek`
+ * zegt dan waar het staat (voor het anonieme pad), en het contactnummer van ManyChat uit de link (`mc`,
+ * lib/dm-contact.ts) gaat mee met de aanvraag, zodat Tuesday ze aan de juiste DM-lead kan hangen.
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
+import { leesMc } from "@/lib/dm-contact";
 import { telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { meldPad, padInBeeld, padVeldVerlaten } from "@/lib/formulier-pad";
 import { kijkProcent, kijkbeurtVoorFormulier } from "./kijkmeting";
@@ -102,7 +107,7 @@ function inHetNederlands(vragen: typeof HUB.formulier.vragen, vraagId: string, a
   return (i >= 0 && HUB.formulier.vragen.find((v) => v.id === vraagId)?.opties?.[i]) || antwoord;
 }
 
-export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?: Record<string, string>; kopId?: string }) {
+export function StapFormulier({ bron, meta = {}, kopId, plek = "" }: { bron: string; meta?: Record<string, string>; kopId?: string; /** Enkel als het formulier niet op de hub staat, bv. "prompt-brein". */ plek?: string }) {
   const F = useHub().formulier;
   const VRAGEN = F.vragen;
   const id = useId();
@@ -131,14 +136,14 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const padBron = meta.bron ?? "";
   const padReel = meta.reel ?? "";
   useEffect(
-    () => padInBeeld("hub", kader.current, { bron: padBron, reel: padReel, stap: 1, vragen: VRAGEN.map((v) => v.id) }),
-    [padBron, padReel, VRAGEN]
+    () => padInBeeld("hub", kader.current, { bron: padBron, reel: padReel, plek, stap: 1, vragen: VRAGEN.map((v) => v.id) }),
+    [padBron, padReel, plek, VRAGEN]
   );
 
   const naarStap = (n: number) => {
     setStap(n);
     pushEvent("hub_form_stap", { ...meta, stap: String(n + 1) });
-    meldPad("hub", { bron: padBron, reel: padReel, gezien: true, stap: n + 1, vragen: VRAGEN.map((v) => v.id), video: kijkProcent(VSL.id) });
+    meldPad("hub", { bron: padBron, reel: padReel, plek, gezien: true, stap: n + 1, vragen: VRAGEN.map((v) => v.id), video: kijkProcent(VSL.id) });
     // Op een gsm de vraag weer bovenaan zetten als ze uit beeld zou vallen.
     const top = kader.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) kader.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -230,6 +235,8 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
     const kijk = kijkbeurtVoorFormulier();
     // De herkomst van het bezoek (lib/herkomst.ts): het kanaal, de utm's en de eerste link.
     const lead = herkomstVelden();
+    // Kwam de bezoeker uit de Instagram-DM, dan gaat zijn contactnummer van ManyChat mee met zijn eigen aanvraag.
+    const mc = leesMc();
     // Gestructureerd voor Tuesday (bord Leads › Socials); mail en monday krijgen het bericht zoals voorheen.
     const hub = {
       kanaal: meta.bron ?? "direct",
@@ -251,7 +258,7 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: timer.signal,
-        body: JSON.stringify({ naam: naam.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: websiteNetjes(website), bericht: bericht(), website: honing, bron, hub, herkomst: lead.herkomst, ...bescherming.velden() }),
+        body: JSON.stringify({ naam: naam.trim(), telefoonnummer: telefoon.trim(), bedrijfswebsite: websiteNetjes(website), bericht: bericht(), website: honing, bron, hub, herkomst: lead.herkomst, ...(mc ? { mc } : {}), ...bescherming.velden() }),
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);

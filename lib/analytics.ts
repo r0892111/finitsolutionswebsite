@@ -27,6 +27,10 @@ const NAAR_GA4 = new Set([
   "contact_click",
   "vsl_start",
   "calculator_interaction",
+  "prompt_view",
+  "prompt_kopieer",
+  "prompt_pdf",
+  "prompt_cta",
 ]);
 
 /**

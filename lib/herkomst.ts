@@ -23,6 +23,10 @@
  * het tabblad sluit. Geen cookie, geen localStorage. Alleen in de browser gebruiken: in een
  * useEffect of bij het versturen. Alles hier komt van de bezoeker en is dus nooit te vertrouwen:
  * de server kuist het opnieuw op (netlify/functions/contact-submit.ts).
+ *
+ * Sinds 14/12 ook de route `via` (?via=dm uit de Instagram-DM, later bio of pdf): langs welke weg binnen
+ * het kanaal iemand kwam. Het contactnummer van ManyChat (?mc=) hoort hier NIET: dat wijst een persoon
+ * aan en staat apart in lib/dm-contact.ts.
  */
 
 import { zonderKlikIds } from "./eigen-pagina";
@@ -32,6 +36,8 @@ export interface Herkomst {
   bron: string;
   /** De code van de post (R012, C03), of leeg. */
   reel: string;
+  /** De route binnen het kanaal (dm, bio, pdf), of leeg. */
+  via: string;
   /** De eerste URL van dit bezoek, met de utm's (utm_campaign, utm_content, …) maar zonder fbclid en gclid. */
   landing: string;
   utm_source: string;
@@ -89,6 +95,7 @@ function opgekuist(r: Record<string, unknown>): Herkomst {
   return {
     bron: slug(r.bron, 40) || "direct",
     reel: slug(r.reel, 12).toUpperCase(),
+    via: slug(r.via, 12),
     landing: typeof r.landing === "string" && /^https?:\/\//i.test(r.landing) ? r.landing.slice(0, 500) : "",
     utm_source: utm(r.utm_source),
     utm_medium: utm(r.utm_medium),
@@ -121,6 +128,7 @@ function uitDezeLink(): Herkomst {
       gclid: !!p.get("gclid"),
     }),
     reel: p.get("reel"),
+    via: p.get("via"),
     landing: zonderKlikIds(window.location.href),
     utm_source: p.get("utm_source"),
     utm_medium: p.get("utm_medium"),
@@ -170,6 +178,7 @@ export function herkomstVelden() {
     herkomst: {
       bron: h.bron,
       reel: h.reel,
+      via: h.via,
       utm_source: h.utm_source,
       utm_medium: h.utm_medium,
       utm_campaign: h.utm_campaign,

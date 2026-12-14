@@ -1,7 +1,8 @@
 /**
  * GET /api/vsl-cijfers?dagen=30  met header x-hub-sleutel  (via de redirect in netlify.toml)
  *
- * De kijkbeurten, de anonieme bezoeken aan de hub (sinds 3/12) en de paden door de stapformulieren (sinds 7/12)
+ * De kijkbeurten, de anonieme bezoeken aan de hub (sinds 3/12), de paden door de stapformulieren (sinds 7/12)
+ * en de bezoeken aan de promptpagina's uit de Instagram-DM (lijst `prompts`, sinds 14/12)
  * van de gekozen periode (zonder id) voor de interne pagina
  * /hub/cijfers/. De pagina rekent zelf de retentie, de afhaakpunten en de filters
  * uit. Het resultaat blijft 5 minuten bewaard onder "cache/<dagen>" (&vers=1 slaat
@@ -18,7 +19,7 @@
  * Nieuwe functievorm (export default), zodat het verse lezen (consistency "strong") werkt.
  */
 import { timingSafeEqual } from "node:crypto";
-import { DAG, kijkStore, type Bezoek, type Bezoekrij, type Kijkbeurt, type Kijkrij, type Pad, type Padrij } from "../../lib/vsl-meting-opslag";
+import { DAG, kijkStore, type Bezoek, type Bezoekrij, type Kijkbeurt, type Kijkrij, type Pad, type Padrij, type PromptBezoek, type PromptRij } from "../../lib/vsl-meting-opslag";
 
 const HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const CACHE_MS = 5 * 60 * 1000;
@@ -67,9 +68,10 @@ export default async (req: Request) => {
     const store = kijkStore();
     const cacheSleutel = `cache/${dagen}`;
     if (q.get("vers") !== "1") {
-      const cache = (await store.get(cacheSleutel, { type: "json" })) as { t: number; rijen: Kijkrij[]; bezoeken?: Bezoekrij[]; paden?: Padrij[] } | null;
-      // Een cache van vóór de formulierpaden (7/12) heeft geen `paden`: dan opnieuw lezen in plaats van "geen".
-      if (cache && Array.isArray(cache.paden) && Date.now() - cache.t < CACHE_MS) return json(200, { rijen: cache.rijen, bezoeken: cache.bezoeken ?? [], paden: cache.paden, cache: true });
+      const cache = (await store.get(cacheSleutel, { type: "json" })) as { t: number; rijen: Kijkrij[]; bezoeken?: Bezoekrij[]; paden?: Padrij[]; prompts?: PromptRij[] } | null;
+      // Een cache van vóór de formulierpaden (7/12) of de promptpagina (14/12) heeft geen `paden` of `prompts`: dan opnieuw lezen in plaats van "geen".
+      if (cache && Array.isArray(cache.paden) && Array.isArray(cache.prompts) && Date.now() - cache.t < CACHE_MS)
+        return json(200, { rijen: cache.rijen, bezoeken: cache.bezoeken ?? [], paden: cache.paden, prompts: cache.prompts, cache: true });
     }
 
     // Kijkbeurten "JJJJ-MM-DD/<id>" vanaf de eerste dag van de periode, en de
@@ -77,6 +79,7 @@ export default async (req: Request) => {
     const sleutels: string[] = [];
     const bezoekSleutels: string[] = [];
     const padSleutels: string[] = [];
+    const promptSleutels: string[] = [];
     const formulieren = new Set<string>();
     for await (const pagina of store.list({ paginate: true })) {
       for (const b of pagina.blobs) {
@@ -92,6 +95,11 @@ export default async (req: Request) => {
         if (b.key.startsWith("pad/")) {
           const d = b.key.slice(4, 14);
           if (DAG.test(d) && d >= vanaf) padSleutels.push(b.key);
+          continue;
+        }
+        if (b.key.startsWith("prompt/")) {
+          const d = b.key.slice(7, 17);
+          if (DAG.test(d) && d >= vanaf) promptSleutels.push(b.key);
           continue;
         }
         const dag = b.key.slice(0, 10);
@@ -133,8 +141,23 @@ export default async (req: Request) => {
       stuk.forEach((r) => r && paden.push(r));
     }
 
-    await store.setJSON(cacheSleutel, { t: Date.now(), rijen, bezoeken, paden });
-    return json(200, { rijen, bezoeken, paden, cache: false });
+    // De bezoeken aan de promptpagina's uit de DM (prompt-bezoek, sinds 14/12), zonder id en zonder contactnummer.
+    const prompts: PromptRij[] = [];
+    for (let i = 0; i < promptSleutels.length; i += TEGELIJK) {
+      const stuk = await Promise.all(
+        promptSleutels.slice(i, i + TEGELIJK).map(async (k) => {
+          const w = (await store.get(k, { type: "json" })) as PromptBezoek | null;
+          if (!w) return null;
+          // Het contactnummer (bestaat enkel met de schakelaar PROMPT_MC_GEDRAG) gaat nooit mee in deze lijst.
+          const { mc: _mc, ...zonderMc } = w;
+          return { ...zonderMc, dag: k.slice(7, 17) };
+        })
+      );
+      stuk.forEach((r) => r && prompts.push(r));
+    }
+
+    await store.setJSON(cacheSleutel, { t: Date.now(), rijen, bezoeken, paden, prompts });
+    return json(200, { rijen, bezoeken, paden, prompts, cache: false });
   } catch (e) {
     console.error("vsl-cijfers: lezen mislukt", e instanceof Error ? e.name : "");
     return json(502, { error: "opslag" });

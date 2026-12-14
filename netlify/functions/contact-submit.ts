@@ -66,6 +66,7 @@ import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact } from "../../lib/brevo-mail";
 import { HUB } from "../../components/hub/copy";
+import { mcNetjes } from "../../lib/dm-contact";
 
 // monday loopt naast Tuesday en mag nooit langer duren dan Tuesday zelf (5 s).
 const MONDAY_TIMEOUT_MS = 5000;
@@ -182,6 +183,8 @@ function leesHub(v: unknown): HubVelden | null {
 interface HerkomstVelden {
   bron: string;
   reel: string;
+  /** De route binnen het kanaal (dm, bio, pdf), sinds 14/12; leeg als de link er geen had. */
+  via: string;
   utm: Array<[string, string]>;
 }
 
@@ -192,12 +195,12 @@ function leesHerkomst(v: unknown): HerkomstVelden | null {
   const utm = (["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const)
     .map((k): [string, string] => [k, eenRegel(pickStr(h[k], 100).replace(/[\u0000-\u001f\u007f<>"'`]/g, ""))])
     .filter(([, w]) => w);
-  return { bron: slug(h.bron, 40), reel: slug(h.reel, 12).toUpperCase(), utm };
+  return { bron: slug(h.bron, 40), reel: slug(h.reel, 12).toUpperCase(), via: slug(h.via, 12), utm };
 }
 
 /** "meta-ads · utm_source=meta · utm_campaign=…", voor de mail. */
 function herkomstRegel(h: HerkomstVelden): string {
-  return [h.bron || "direct", h.reel ? `post ${h.reel}` : "", ...h.utm.map(([k, w]) => `${k}=${w}`)].filter(Boolean).join(" · ");
+  return [h.bron || "direct", h.via ? `via ${h.via}` : "", h.reel ? `post ${h.reel}` : "", ...h.utm.map(([k, w]) => `${k}=${w}`)].filter(Boolean).join(" · ");
 }
 
 export default async (req: Request, context: Context): Promise<Response> => {
@@ -228,6 +231,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // Alleen een adres op onze eigen site: de kolom "Page" in Tuesday is klikbaar.
   const pagina = eigenPagina(paginaVeld) || eigenPagina(bron);
   const herkomst = leesHerkomst(body.herkomst);
+  // Het contactnummer van ManyChat uit de link in de Instagram-DM (lib/dm-contact.ts): alleen cijfers. De bezoeker
+  // stuurt het mee met zijn eigen aanvraag, zodat Tuesday ze aan zijn DM-lead kan hangen.
+  const mc = mcNetjes(body.mc);
 
   if (!naam) return json(400, { error: "missing_naam" });
   // Het hubformulier (/hub/, of met het veld `hub`) vraagt ook een telefoonnummer, verplicht
@@ -294,6 +300,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const bij = hub.eerst ? [hub.eerst] : [grootteRegel, tijdRegel].filter(Boolean);
     if (bij.length) values.message = bij.join("\n");
     if (hub.pagina) values.pagina = hub.pagina;
+    // Zelfde schrijfwijze als ManyChat bij de DM-lead ("ManyChat-contact: 123"), zodat Tuesday beide op het nummer kan koppelen.
+    const dmRegel = [herkomst?.via === "dm" ? "Kwam via de Instagram-DM" : "", mc ? `ManyChat-contact: ${mc}` : ""].filter(Boolean).join(" | ");
+    if (dmRegel) values.remarks = dmRegel;
     bronLabel = String(values.bron);
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
   } else if (!vanHub) {
@@ -374,6 +383,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   rijen.push(["Pagina", bron]);
   // Via welk kanaal en welke advertentie de lead binnenkwam (lib/herkomst.ts).
   if (herkomst) rijen.push(["Herkomst", herkomstRegel(herkomst)]);
+  if (mc) rijen.push(["ManyChat-contact", mc]);
 
   // Het bericht van de hub is de samenvatting die de browser maakt van dezelfde antwoorden: die staan nu
   // in de tabel, en de mail heet een aanvraag. Zonder leesbare hub-velden (zou niet mogen) blijft het

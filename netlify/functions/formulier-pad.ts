@@ -3,7 +3,7 @@
  *
  * Het anonieme pad door een stapformulier (hub of cursus), zonder cookie (lib/formulier-pad.ts, Alex 7/12):
  *   { id, dag, formulier, bron, reel, apparaat, ad, campagne, gezien, stap, totaal, vragen, velden, fouten,
- *     verstuurd, cta, video, na_s }
+ *     verstuurd, cta, video, na_s, plek? }
  * Zo zien we in Tuesday bij welke vraag mensen afhaken, ook bij wie de cookiebanner negeert of weigert.
  * Alleen tellers en namen van velden: geen antwoorden, geen tekst, geen IP-adres, geen user-agent, en we
  * loggen de inhoud niet.
@@ -68,10 +68,13 @@ export default async (req: Request) => {
   const nu = new Date().toISOString();
   const verstuurd = oud?.verstuurd === true || body.verstuurd === true;
   const video = typeof body.video === "number" && Number.isFinite(body.video) ? geheel(body.video, 100) : null;
+  // Enkel als het formulier op een andere pagina staat dan zijn eigen (bv. "prompt-brein"); op de hub zelf blijft de rij zoals ze was.
+  const plek = oud?.plek ?? schoon(body.plek, 24);
   const pad: Pad = {
     formulier: oud?.formulier ?? formulier,
     bron: oud?.bron ?? (schoon(body.bron, 40) || "direct"),
     reel: oud?.reel ?? (schoon(body.reel, 12).toUpperCase() || null),
+    ...(plek ? { plek } : {}),
     apparaat: oud?.apparaat ?? apparaat,
     ad: oud?.ad ?? linkNaam(body.ad),
     campagne: oud?.campagne ?? linkNaam(body.campagne),

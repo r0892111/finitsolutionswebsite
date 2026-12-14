@@ -178,6 +178,20 @@ export default function CookieVerklaringPage() {
                       <td className="p-3 align-top">Een willekeurig nummer zodat we anoniem kunnen tellen tot welke vraag van het formulier bezoekers komen, zonder na een herlading dubbel te tellen. Niet gekoppeld aan je aanvraag.</td>
                       <td className="p-3 align-top">Tot je het tabblad sluit</td>
                     </tr>
+                    <tr className="border-t">
+                      <td className="p-3 align-top font-mono text-xs">finit_prompt_bezoek</td>
+                      <td className="p-3 align-top">Session storage</td>
+                      <td className="p-3 align-top">finitsolutions.be</td>
+                      <td className="p-3 align-top">Een willekeurig nummer zodat we anoniem kunnen tellen wat er op de promptpagina uit ons bericht op Instagram gebeurt (geopend, gekopieerd, video, formulier), zonder na een herlading dubbel te tellen. Niet gekoppeld aan jou.</td>
+                      <td className="p-3 align-top">Tot je het tabblad sluit</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-3 align-top font-mono text-xs">finit_dm_contact</td>
+                      <td className="p-3 align-top">Session storage</td>
+                      <td className="p-3 align-top">finitsolutions.be</td>
+                      <td className="p-3 align-top">Je contactnummer bij ManyChat uit de link in ons bericht op Instagram. Gaat alleen mee als je op die pagina zelf het formulier verstuurt, zodat we weten dat de aanvraag en het bericht van dezelfde persoon komen.</td>
+                      <td className="p-3 align-top">Tot je het tabblad sluit</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

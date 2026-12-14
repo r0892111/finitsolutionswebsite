@@ -32,6 +32,8 @@ interface Stand {
   merkje: Merkje;
   bron: string;
   reel: string;
+  /** Staat het formulier op een andere pagina dan zijn eigen (bv. "prompt-brein"), dan die naam; anders leeg. */
+  plek: string;
   gezien: boolean;
   stap: number;
   totaal: number;
@@ -91,7 +93,7 @@ function standVan(f: PadFormulier): Stand | null {
   if (typeof window === "undefined" || isRobot()) return null;
   let s = standen.get(f);
   if (!s) {
-    s = { merkje: merkjeVan(f), bron: "direct", reel: "", gezien: false, stap: 0, totaal: 0, vragen: [], velden: new Set(), fouten: new Set(), verstuurd: false, cta: false, video: null, na_s: null, vuil: false, timer: null };
+    s = { merkje: merkjeVan(f), bron: "direct", reel: "", plek: "", gezien: false, stap: 0, totaal: 0, vragen: [], velden: new Set(), fouten: new Set(), verstuurd: false, cta: false, video: null, na_s: null, vuil: false, timer: null };
     standen.set(f, s);
   }
   if (!luistert) {
@@ -124,6 +126,7 @@ function stuur(f: PadFormulier, viaBaken = false) {
     formulier: f,
     bron: s.bron,
     reel: s.reel,
+    ...(s.plek ? { plek: s.plek } : {}),
     apparaat: apparaat(),
     ad,
     campagne,
@@ -150,6 +153,8 @@ function stuur(f: PadFormulier, viaBaken = false) {
 export interface PadStap {
   bron?: string;
   reel?: string;
+  /** Het formulier staat op een andere pagina dan zijn eigen (bv. het hubformulier op "prompt-brein"). */
+  plek?: string;
   /** Het formulier kwam in beeld. */
   gezien?: boolean;
   /** De vraag die nu getoond wordt (1 = de eerste) en hoeveel vragen er zijn. */
@@ -168,6 +173,36 @@ export interface PadStap {
   video?: number | null;
 }
 
+/** Wat een meeluisterende pagina van het pad te weten krijgt: alleen de stand, geen antwoorden. */
+export interface PadStand {
+  gezien: boolean;
+  stap: number;
+  verstuurd: boolean;
+}
+
+const luisteraars = new Map<PadFormulier, Set<(s: PadStand) => void>>();
+
+/**
+ * Een pagina die het formulier toont, kan meeluisteren (de promptpagina telt zo "formulier gezien, gestart,
+ * verstuurd" in haar eigen meting). Geeft de functie terug die het luisteren stopt.
+ */
+export function luisterPad(f: PadFormulier, fn: (s: PadStand) => void): () => void {
+  const set = luisteraars.get(f) ?? new Set();
+  luisteraars.set(f, set);
+  set.add(fn);
+  return () => void set.delete(fn);
+}
+
+function meldLuisteraars(f: PadFormulier, s: Stand) {
+  luisteraars.get(f)?.forEach((fn) => {
+    try {
+      fn({ gezien: s.gezien, stap: s.stap, verstuurd: s.verstuurd });
+    } catch {
+      /* een luisteraar mag het pad niet breken */
+    }
+  });
+}
+
 const isVeld = (v: string): v is PadVeld => (PAD_VELDEN as readonly string[]).includes(v);
 
 /** Werkt het pad van dit formulier bij en stuurt het kort daarna (meteen bij versturen). */
@@ -177,6 +212,7 @@ export function meldPad(f: PadFormulier, wat: PadStap) {
     if (!s) return;
     if (wat.bron) s.bron = wat.bron;
     if (wat.reel) s.reel = wat.reel;
+    if (wat.plek) s.plek = wat.plek;
     if (wat.gezien) s.gezien = true;
     if (wat.vragen?.length) {
       s.vragen = wat.vragen.slice(0, 12);
@@ -193,6 +229,7 @@ export function meldPad(f: PadFormulier, wat: PadStap) {
       s.na_s = Math.max(0, Math.round((Date.now() - s.merkje.t0) / 1000));
     }
     s.vuil = true;
+    meldLuisteraars(f, s);
     if (wat.verstuurd) {
       stuur(f);
       return;

@@ -8,7 +8,8 @@
  * Een verstuurd formulier krijgt een eigen merkje "formulier/JJJJ-MM-DD/<id>"
  * (zo kan een late hartslag het nooit overschrijven). Elk bezoek aan de hub krijgt een
  * anoniem merkje "bezoek/JJJJ-MM-DD/<id>" (hub-bezoek, sinds 3/12), elk pad door een stapformulier
- * "pad/JJJJ-MM-DD/<id>" (formulier-pad, sinds 7/12). De cijferpagina bewaart haar
+ * "pad/JJJJ-MM-DD/<id>" (formulier-pad, sinds 7/12), elk bezoek aan een promptpagina uit de DM
+ * "prompt/JJJJ-MM-DD/<id>" (prompt-bezoek, sinds 14/12). De cijferpagina bewaart haar
  * samengetelde resultaat even onder "cache/…".
  *
  * Let op: "strong consistency" (altijd de verse waarde lezen) werkt alleen in
@@ -64,6 +65,8 @@ export interface Pad {
   formulier: "hub" | "cursus";
   bron: string;
   reel: string | null;
+  /** Sinds 14/12, enkel als het formulier op een andere pagina staat dan zijn eigen: "prompt-brein". Ontbreekt op de hub zelf. */
+  plek?: string;
   apparaat: "gsm" | "desktop";
   ad: string | null;
   campagne: string | null;
@@ -87,6 +90,59 @@ export interface Pad {
   tijd: string;
   laatst: string;
 }
+
+/**
+ * Eén bezoek aan een promptpagina uit de Instagram-DM (prompt-bezoek, sinds 14/12). Alleen tellers:
+ * geen tekst, geen IP, geen user-agent, en geen contactnummer (`mc` bestaat enkel met de schakelaar
+ * PROMPT_MC_GEDRAG, die uit staat: zie lib/prompt-meting.ts).
+ */
+export interface PromptBezoek {
+  /** Welke promptpagina: "brein". */
+  pagina: string;
+  bron: string;
+  reel: string | null;
+  /** De route uit de link: "dm", "bio", "pdf", of null. */
+  via: string | null;
+  apparaat: "gsm" | "desktop";
+  /** De pagina stond open in de browser van Instagram of Facebook. */
+  inapp: boolean;
+  ad: string | null;
+  campagne: string | null;
+  /** Een mens met een teken van leven (scroll, tik of 5 s in beeld). */
+  echt: boolean;
+  /** Hoe ver er gescrold werd, in procent van de pagina (0-100). */
+  scroll: number;
+  /** Hoeveel seconden de pagina in beeld stond. */
+  tijd_s: number;
+  /** De prompt kwam in beeld; het einde van de prompt kwam in beeld. */
+  prompt_gezien: boolean;
+  prompt_einde: boolean;
+  /** Hoe vaak de prompt gekopieerd werd, hoe de eerste keer (knop boven, knop onder, zelf geselecteerd) en na hoeveel seconden. */
+  kopies: number;
+  kopie_manier: "boven" | "onder" | "selectie" | null;
+  kopie_na_s: number | null;
+  /** Kopiëren met de knop lukte niet (de browser weigerde). */
+  kopie_mislukt: boolean;
+  pdf: boolean;
+  /** De eerste knop waarop getikt werd: naar de video of naar het formulier; null = geen. */
+  cta: "video" | "formulier" | null;
+  video_gestart: boolean;
+  /** Tot hoeveel procent de video bekeken werd (null = niet gestart). */
+  video: number | null;
+  form_gezien: boolean;
+  /** De verste vraag van het formulier (0 = niets). */
+  form_stap: number;
+  form_verstuurd: boolean;
+  /** De bezoeker ging weg uit het tabblad en kwam terug (bv. na het plakken van de prompt). */
+  terug: boolean;
+  /** Enkel met PROMPT_MC_GEDRAG=1 (staat uit): het contactnummer van ManyChat. */
+  mc?: string;
+  tijd: string;
+  laatst: string;
+}
+
+/** Wat Tuesday per bezoek aan een promptpagina krijgt: de rij plus de dag, zonder id. */
+export type PromptRij = PromptBezoek & { dag: string };
 
 /** Wat Tuesday per pad krijgt: het pad plus de dag, zonder id. */
 export type Padrij = Pad & { dag: string };

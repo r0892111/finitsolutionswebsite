@@ -307,6 +307,31 @@ Gerechtvaardigd belang van Finit Solutions om zich met een vlot functionerende w
                 komt terecht in onze mailbox en in ons eigen klantenbeheersysteem, waar we ze opvolgen.
               </p>
               <p className="mt-4">
+                Vroeg u via een bericht op Instagram een van onze gratis prompts aan, dan krijgt u een link naar een pagina
+                op onze website met die prompt (bijvoorbeeld finitsolutions.be/p/brein). Ook daar tellen we zonder cookies
+                en zonder dat we weten wie u bent: dat de pagina geopend werd, via welke post u kwam, het soort toestel en of
+                de pagina in de browser van Instagram of Facebook open stond, hoe ver er gescrold werd en hoelang de pagina
+                in beeld stond, of de prompt in beeld kwam en hoe vaak hij gekopieerd werd, of de pdf gedownload werd, of u
+                op een knop naar de video of het formulier tikte, tot hoever de video bekeken werd, tot welke vraag van het
+                formulier bezoekers komen, en of u na een tijdje terugkeerde naar de pagina. In de link uit het bericht staat
+                ook uw contactnummer bij ManyChat, het programma waarmee we die berichten op Instagram versturen. Dat nummer
+                halen we meteen uit de adresbalk, zodat het niet bij de telling of bij Google of Meta terechtkomt. De
+                website onthoudt het alleen zolang uw tabblad open is. Enkel als u op die pagina zelf het formulier
+                verstuurt, sturen we het nummer mee met uw aanvraag: zo weten we dat de aanvraag en het bericht op Instagram
+                van dezelfde persoon komen. Verstuurt u geen formulier, dan koppelen
+                we niets van uw bezoek aan u.
+              </p>
+              {/*
+                STAAT UIT (lib/prompt-meting.ts, schakelaar PROMPT_MC_GEDRAG). Enkel toevoegen als Alex beslist om het
+                gedrag op de promptpagina per persoon te volgen, en dan samen met een zin in het bericht op Instagram.
+                Niet juridisch nagekeken: wellicht is hiervoor toestemming nodig.
+
+                Gedrag per persoon. Opent u de pagina via de link uit ons bericht op Instagram, dan bewaren we bij uw
+                contactnummer van ManyChat of u de pagina opende, of u de prompt kopieerde, tot hoever u de video bekeek
+                en of u het formulier invulde. Zo kunnen we u gerichter opvolgen. We bewaren die gegevens [termijn te kiezen]. U
+                kunt zich hiertegen verzetten of ze laten wissen via contact@finitsolutions.be.
+              */}
+              <p className="mt-4">
                 Geeft u in de cookiebanner toestemming voor statistieken, dan meten we met Google Analytics (Google Ireland
                 Ltd.) hoe de website gebruikt wordt. Geeft u toestemming voor marketing, dan meten we met de Meta-pixel (Meta
                 Platforms Ireland Ltd.) en Google Ads welke advertenties op Facebook, Instagram en Google tot een bezoek of een

@@ -85,6 +85,7 @@ export function eersteStap(nu: Date = new Date(), ownerId: number | null = NIEUW
  * "Meta-ads" wordt "Other", de eerste stap (Next step, Next step date) valt weg en de Owner valt weg.
  * `fout` is de melding van Tuesday: noemt ze één of twee van die kolommen, dan blijft de rest staan.
  * Noemt ze er geen (of alle drie), dan gaat alles weg. Null als er niets te schrappen is.
+ * Sinds 14/12 ook Remarks (het contactnummer van ManyChat bij een aanvraag uit de DM): zelfde regel.
  */
 export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   const b = body as { values?: Record<string, unknown> } | null;
@@ -93,14 +94,17 @@ export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   // In het JSON-antwoord staan de aanhalingstekens met een backslash ervoor.
   const overBron = /"Source\\?"/i.test(fout);
   const overOwner = /"Owner\\?"/i.test(fout);
+  const overRemarks = /"Remarks\\?"/i.test(fout);
   // Geen enkele kolom herkend in de melding: dan weten we niet welke, en gaat alles weg.
-  const alles = !overStap && !overBron && !overOwner;
+  const alles = !overStap && !overBron && !overOwner && !overRemarks;
   const metaAds = b.values.bron === META_ADS_LABEL && (alles || overBron);
   const stap = ("next_step" in b.values || "next_step_date" in b.values) && (alles || overStap);
   const owner = "owner" in b.values && (alles || overOwner);
-  if (!metaAds && !stap && !owner) return null;
+  const remarks = "remarks" in b.values && (alles || overRemarks);
+  if (!metaAds && !stap && !owner && !remarks) return null;
   const values: Record<string, unknown> = { ...b.values };
   if (owner) delete values.owner;
+  if (remarks) delete values.remarks;
   if (stap) {
     delete values.next_step;
     delete values.next_step_date;
