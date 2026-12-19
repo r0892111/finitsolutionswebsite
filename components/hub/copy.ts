@@ -160,22 +160,35 @@ export const HUB = {
       website: "Deze website klopt niet. Bijvoorbeeld jouwbedrijf.be.",
     },
     verstuur: "Boek een conversatie",
-    bezig: "Versturen…",
+    // Alex 19/12 (dubbele aanvragen): tijdens het versturen staat de knop uit met deze tekst; duurt het
+    // langer dan 6 s, dan verschijnt `traag` eronder.
+    bezig: "Bezig met versturen…",
+    traag: "Nog even geduld, je aanvraag wordt verstuurd. Je hoeft niet opnieuw te tikken.",
     // Eerlijk over de PAPI (25/11): elke lead wordt voorbereid met openbare info en AI-tools.
     privacy: "We gebruiken je gegevens om je te contacteren en om het gesprek voor te bereiden. Daarvoor bekijken we openbare info over je bedrijf, ook met AI-tools.",
     privacyLink: "Privacyverklaring",
-    fout: "Het versturen lukte niet. Probeer het opnieuw of mail ons op {email}.",
+    fout: "Het versturen lukte niet. Tik op 'Probeer opnieuw'. Lukt het nog niet, mail ons dan op {email}.",
+    // De browser kreeg na 25 s nog geen antwoord: de aanvraag kan toch zijn aangekomen. Opnieuw proberen
+    // stuurt dezelfde aanvraag (zelfde aanvraag_id), de server maakt er geen tweede lead van.
+    timeout: "Dit duurt langer dan normaal. Misschien is je aanvraag toch al aangekomen. Tik op 'Probeer opnieuw': je maakt er geen tweede aanvraag mee.",
+    opnieuw: "Probeer opnieuw",
     // Na het versturen (Amina en Alex 25/11): eerst een apart venster met een klein feestje,
     // daarachter blijft deze korte bevestiging staan op de plaats van het formulier.
-    bedankt: "Bedankt{naam}. We nemen binnen de 24 uur contact met je op om je conversatie in te plannen.",
+    bedankt: "Bedankt{naam}, we hebben je aanvraag ontvangen. We bellen je binnen de 24 uur om een moment voor je conversatie te kiezen. Je hoeft niets meer in te vullen.",
     venster: {
-      titel: "Bedankt{naam}, je aanvraag is binnen.",
-      sub: "We nemen binnen de 24 uur contact met je op om je conversatie in te plannen.",
+      titel: "Bedankt{naam}, we hebben je aanvraag ontvangen.",
+      sub: "Wat nu? We bellen je binnen de 24 uur om een moment voor je conversatie te kiezen. Je hoeft niets meer in te vullen of opnieuw te boeken.",
       urgentie: "Nieuwe projecten plannen we maandelijks in. Hou je telefoon bij de hand: hoe sneller we spreken, hoe groter de kans dat je er volgende maand al bij bent.",
       meer: "Lees hoe we te werk gaan",
       meerHref: "/#aanpak",
       terug: "Terug naar de pagina",
       sluiten: "Sluiten",
+    },
+    // Er vertrok in dit tabblad al een aanvraag (lib/aanvraag-verstuurd.ts): eerst dit, het formulier pas na `toch`.
+    alOntvangen: {
+      titel: "We hebben je aanvraag al ontvangen.",
+      sub: "We bellen je binnen de 24 uur om een moment voor je conversatie te kiezen. Je hoeft dit formulier niet nog eens in te vullen.",
+      toch: "Toch iets toevoegen of wijzigen?",
     },
     // Kop boven de antwoorden in de mail en op monday.
     berichtKop: "Antwoorden uit het formulier op de hub:",

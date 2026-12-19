@@ -40,9 +40,13 @@ import { HUB, vetStukken } from "./copy";
 import { useHub } from "./taal";
 import { useBescherming } from "@/components/formulier-bescherming";
 import { BedanktVenster } from "@/components/bedankt-venster";
+import { AlOntvangen, useAlVerstuurd, useTraag } from "@/components/al-ontvangen";
+import { isTimeout, markeerVerstuurd } from "@/lib/aanvraag-verstuurd";
 
 const SUBMIT_URL = "/api/contact-submit";
-const TIMEOUT_MS = 10000;
+// Ruim boven wat de functie in het slechtste geval nodig heeft (Turnstile 3 s, Tuesday 5 s, mail en Telegram 4 s,
+// een koude start): met 10 s zag een bezoeker soms "lukte niet" terwijl de aanvraag wel binnenkwam (Alex 19/12).
+const TIMEOUT_MS = 25000;
 const LETTERS = "ABCDEFGH";
 
 const VELD =
@@ -115,8 +119,14 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
   const [telefoon, setTelefoon] = useState("");
   const [website, setWebsite] = useState("");
   const [honing, setHoning] = useState(""); // honeypot: blijft leeg bij mensen
-  const bescherming = useBescherming(); // aanvraag_id, invultijd, tweede honeypot, Turnstile
+  // aanvraag_id (bewaard tot het lukt, ook na herladen), invultijd, tweede honeypot, Turnstile
+  const bescherming = useBescherming("hub");
   const [status, setStatus] = useState<Status>(null);
+  // Bij een fout: echt mislukt, of geen antwoord binnen de tijd (dan kan het toch zijn aangekomen).
+  const [timeout, setTimeoutFout] = useState(false);
+  const traag = useTraag(status === "bezig");
+  // In dit tabblad vertrok al een aanvraag (ook op een ander formulier): eerst dat zeggen.
+  const [alVerstuurd, tochInvullen] = useAlVerstuurd();
   const [venster, setVenster] = useState(false);
   const sluitVenster = useCallback(() => setVenster(false), []);
   // Pas na de eerste poging tot versturen tonen we meldingen; daarna lopen ze mee met wat je typt.
@@ -255,12 +265,14 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);
+      markeerVerstuurd("hub");
       setStatus("klaar");
       setVenster(true);
       pushEvent("form_submitted", { ...meta, location: "hub" });
       meldPad("hub", { verstuurd: true, video: kijkProcent(VSL.id) });
-    } catch {
+    } catch (err) {
       bescherming.naVersturen(false);
+      setTimeoutFout(isTimeout(err));
       setStatus("fout");
     } finally {
       clearTimeout(timeout);
@@ -287,6 +299,14 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
             onMeer={() => pushEvent("hub_klik", { ...meta, keuze: "bedankt_aanpak" })}
           />
         )}
+      </div>
+    );
+  }
+
+  if (alVerstuurd) {
+    return (
+      <div ref={kader} className="hp-card scroll-mt-6 px-6 py-8 sm:px-12 sm:py-12">
+        <AlOntvangen tekst={F.alOntvangen} onToch={tochInvullen} />
       </div>
     );
   }
@@ -405,17 +425,22 @@ export function StapFormulier({ bron, meta = {}, kopId }: { bron: string; meta?:
 
         {status === "fout" && (
           <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-[0.9375rem] text-red-700">
-            {F.fout.replace("{email}", CONTACT_EMAIL)}
+            {(timeout ? F.timeout : F.fout).replace("{email}", CONTACT_EMAIL)}
           </p>
         )}
 
         {(vraag.soort !== "keuze" || vraag.meer) && (
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button type="submit" disabled={status === "bezig"} className="hp-btn hp-btn--primary hp-btn--lg w-full sm:w-auto">
-              {laatste ? (status === "bezig" ? F.bezig : F.verstuur) : F.volgende}
+              {laatste ? (status === "bezig" ? F.bezig : status === "fout" ? F.opnieuw : F.verstuur) : F.volgende}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            {laatste && (
+            {laatste && status === "bezig" && traag && (
+              <p role="status" className="text-[0.9375rem] font-medium text-[#1A2D63]">
+                {F.traag}
+              </p>
+            )}
+            {laatste && !(status === "bezig" && traag) && (
               <p className="text-[0.8125rem] text-[#6C7590]">
                 {F.privacy}{" "}
                 <a href="/privacy/" className="hp-link">{F.privacyLink}</a>

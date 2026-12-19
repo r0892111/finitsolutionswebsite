@@ -307,6 +307,14 @@ Gerechtvaardigd belang van Finit Solutions om zich met een vlot functionerende w
                 komt terecht in onze mailbox en in ons eigen klantenbeheersysteem, waar we ze opvolgen.
               </p>
               <p className="mt-4">
+                Om te vermijden dat dezelfde aanvraag twee keer binnenkomt (bijvoorbeeld als u twee keer op de knop tikt of
+                na de eerste aanvraag nog een tweede formulier invult), onthoudt de website in uw tabblad dat uw aanvraag
+                vertrok, en bewaart onze server tien minuten lang uw e-mailadres en telefoonnummer in versleutelde vorm (een
+                hash), met een verwijzing naar uw aanvraag. Vult u in die tijd opnieuw een formulier in, dan voegen we dat bij
+                uw eerste aanvraag in plaats van een tweede te maken. Die gegevens wissen we automatisch, uiterlijk na twee
+                dagen.
+              </p>
+              <p className="mt-4">
                 Geeft u in de cookiebanner toestemming voor statistieken, dan meten we met Google Analytics (Google Ireland
                 Ltd.) hoe de website gebruikt wordt. Geeft u toestemming voor marketing, dan meten we met de Meta-pixel (Meta
                 Platforms Ireland Ltd.) en Google Ads welke advertenties op Facebook, Instagram en Google tot een bezoek of een

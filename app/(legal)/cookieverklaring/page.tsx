@@ -172,6 +172,20 @@ export default function CookieVerklaringPage() {
                       <td className="p-3 align-top">Tot je het tabblad sluit</td>
                     </tr>
                     <tr className="border-t">
+                      <td className="p-3 align-top font-mono text-xs">finit_aanvraag_verstuurd</td>
+                      <td className="p-3 align-top">Session storage</td>
+                      <td className="p-3 align-top">finitsolutions.be</td>
+                      <td className="p-3 align-top">Onthoudt dat (en wanneer) je in dit tabblad een aanvraag verstuurde, zodat een ander formulier eerst zegt dat we ze al ontvingen. Geen naam, e-mailadres of nummer.</td>
+                      <td className="p-3 align-top">Tot je het tabblad sluit</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-3 align-top font-mono text-xs">finit_aanvraag_id_hub, _home, _vraag, _popup</td>
+                      <td className="p-3 align-top">Session storage</td>
+                      <td className="p-3 align-top">finitsolutions.be</td>
+                      <td className="p-3 align-top">Een willekeurig nummer voor een aanvraag die nog niet lukte, zodat opnieuw versturen (ook na herladen) geen tweede aanvraag maakt. Weg zodra het versturen lukt.</td>
+                      <td className="p-3 align-top">Tot het versturen lukt of je het tabblad sluit</td>
+                    </tr>
+                    <tr className="border-t">
                       <td className="p-3 align-top font-mono text-xs">finit_pad_hub, finit_pad_cursus</td>
                       <td className="p-3 align-top">Session storage</td>
                       <td className="p-3 align-top">finitsolutions.be</td>

@@ -11,7 +11,7 @@
  * Het veld `website` is iets anders: dat is de honeypot tegen bots.
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
@@ -19,9 +19,13 @@ import { CONTACT_EMAIL } from "@/lib/finit-links";
 import { VRAAG } from "./copy";
 import { useBescherming } from "@/components/formulier-bescherming";
 import { TELEFOON_FOUT, telefoonOk } from "@/lib/contact-velden";
+import { AlOntvangen, useAlVerstuurd, useTraag } from "@/components/al-ontvangen";
+import { isTimeout, markeerVerstuurd } from "@/lib/aanvraag-verstuurd";
 
 const SUBMIT_URL = "/api/contact-submit";
-const TIMEOUT_MS = 10000;
+// Ruim boven het slechtste geval van de functie (Turnstile, Tuesday, mail, koude start): met 10 s zag een
+// bezoeker soms "lukte niet" terwijl de aanvraag wel binnenkwam (Alex 19/12).
+const TIMEOUT_MS = 25000;
 
 const VELD =
   "w-full rounded-xl border border-[#1A2D63]/15 bg-white px-4 py-3 text-[0.9375rem] text-[#1A2D63] placeholder:text-[#6C7590]/60 transition focus:border-[#1A2D63]/40 focus:outline-none focus:ring-2 focus:ring-[#1A2D63]/15";
@@ -51,7 +55,11 @@ export function VraagFormulier({
   const [status, setStatus] = useState<Status>("leeg");
   // Een nummer dat niet klopt (Alex, 10/12): melding onder het veld, de rest van het formulier blijft staan.
   const [telefoonFout, setTelefoonFout] = useState(false);
-  const bescherming = useBescherming(); // aanvraag_id, invultijd, tweede honeypot, Turnstile
+  const bescherming = useBescherming("vraag"); // aanvraag_id (bewaard tot het lukt), invultijd, tweede honeypot, Turnstile
+  const [timeout, setTimeoutFout] = useState(false);
+  const bezigRef = useRef(false);
+  const traag = useTraag(status === "bezig");
+  const [alVerstuurd, tochInvullen] = useAlVerstuurd();
 
   const verstuur = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +69,9 @@ export function VraagFormulier({
       return;
     }
     setTelefoonFout(false);
+    // Twee klikken vlak na elkaar (voor de knop uit staat): maar één aanvraag.
+    if (bezigRef.current) return;
+    bezigRef.current = true;
     setStatus("bezig");
     pushEvent("form_submit", { location });
 
@@ -75,13 +86,16 @@ export function VraagFormulier({
       });
       if (!res.ok) throw new Error(`status ${res.status}`);
       bescherming.naVersturen(true);
+      markeerVerstuurd("vraag");
       setStatus("klaar");
       pushEvent("form_submitted", { location });
-    } catch {
+    } catch (err) {
       bescherming.naVersturen(false);
+      setTimeoutFout(isTimeout(err));
       setStatus("fout");
     } finally {
       clearTimeout(timeout);
+      bezigRef.current = false;
     }
   };
 
@@ -98,6 +112,8 @@ export function VraagFormulier({
       </div>
     );
   }
+
+  if (alVerstuurd) return <AlOntvangen tekst={VRAAG.alOntvangen} onToch={tochInvullen} className="h-full justify-center" />;
 
   return (
     <form onSubmit={verstuur} className="flex h-full flex-col">
@@ -140,16 +156,20 @@ export function VraagFormulier({
 
       {status === "fout" && (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-[0.875rem] text-red-700">
-          {VRAAG.fout.replace("{email}", CONTACT_EMAIL)}
+          {(timeout ? VRAAG.timeout : VRAAG.fout).replace("{email}", CONTACT_EMAIL)}
         </p>
       )}
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button type="submit" disabled={status === "bezig"} className="hp-btn hp-btn--primary hp-btn--md w-full sm:w-auto">
-          {status === "bezig" ? VRAAG.bezig : VRAAG.knop}
+          {status === "bezig" ? VRAAG.bezig : status === "fout" ? VRAAG.opnieuw : VRAAG.knop}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
-        <p className="text-[0.8125rem] text-[#6C7590]">{VRAAG.privacy}</p>
+        {status === "bezig" && traag ? (
+          <p role="status" className="text-[0.9375rem] font-medium text-[#1A2D63]">{VRAAG.traag}</p>
+        ) : (
+          <p className="text-[0.8125rem] text-[#6C7590]">{VRAAG.privacy}</p>
+        )}
       </div>
     </form>
   );

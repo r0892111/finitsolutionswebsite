@@ -10,8 +10,14 @@
  * - turnstile: het bewijs van Cloudflare Turnstile, alleen als NEXT_PUBLIC_TURNSTILE_SITE_KEY
  *   bij de build gezet is (en TURNSTILE_SECRET_KEY in de functies). Zonder sleutel: niets.
  *
- * Gebruik: `const b = useBescherming();` → `...b.velden()` in de body, `{b.extraVelden}`
+ * Gebruik: `const b = useBescherming("hub");` → `...b.velden()` in de body, `{b.extraVelden}`
  * in het formulier, en na het versturen `b.naVersturen(gelukt)`.
+ *
+ * De idempotentie-sleutel (Alex 19/12, dubbele aanvragen): met een `plek` bewaren we het aanvraag_id
+ * van een invulling die nog niet lukte in sessionStorage (`finit_aanvraag_id_<plek>`). Herlaadt de
+ * bezoeker na een foutmelding of een time-out de pagina en verstuurt hij opnieuw, dan gaat hetzelfde id
+ * mee en maakt de server (lib/formulier-wacht.ts) er geen tweede lead van. Na succes is het weg. Alleen
+ * een willekeurig nummer, niets over de persoon.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -49,7 +55,29 @@ function laadTurnstile(): Promise<void> {
   return scriptBelofte;
 }
 
-export function useBescherming() {
+const idSleutel = (plek: string) => `finit_aanvraag_id_${plek}`;
+
+function bewaardId(plek: string | undefined): string | null {
+  if (!plek) return null;
+  try {
+    const v = sessionStorage.getItem(idSleutel(plek));
+    return v && /^[0-9a-f-]{36}$/i.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function bewaarId(plek: string | undefined, id: string | null): void {
+  if (!plek) return;
+  try {
+    if (id) sessionStorage.setItem(idSleutel(plek), id);
+    else sessionStorage.removeItem(idSleutel(plek));
+  } catch {
+    // Opslag uit: dan geldt het id zolang de pagina open is.
+  }
+}
+
+export function useBescherming(plek?: string) {
   const start = useRef(0);
   const id = useRef<string | null>(null);
   const token = useRef("");
@@ -81,23 +109,29 @@ export function useBescherming() {
 
   /** De extra velden voor de body van de aanvraag. */
   const velden = useCallback(() => {
-    id.current ??= nieuwId();
+    if (!id.current) {
+      id.current = bewaardId(plek) ?? nieuwId();
+      bewaarId(plek, id.current);
+    }
     return {
       aanvraag_id: id.current,
       ingevuld_ms: start.current ? Date.now() - start.current : null,
       controle,
       ...(token.current ? { turnstile: token.current } : {}),
     };
-  }, [controle]);
+  }, [controle, plek]);
 
   /** Na elke poging: een Turnstile-bewijs geldt maar één keer. Na succes ook een nieuw id. */
   const naVersturen = useCallback((gelukt: boolean) => {
-    if (gelukt) id.current = null;
+    if (gelukt) {
+      id.current = null;
+      bewaarId(plek, null);
+    }
     if (widget.current && window.turnstile) {
       token.current = "";
       window.turnstile.reset(widget.current);
     }
-  }, []);
+  }, [plek]);
 
   const extraVelden = (
     <>

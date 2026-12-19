@@ -13,7 +13,7 @@
  * is optioneel. De server controleert hetzelfde (lib/contact-velden.ts).
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useBescherming } from "@/components/formulier-bescherming";
 import { pushEvent } from "@/lib/analytics";
@@ -21,9 +21,13 @@ import { herkomstVelden } from "@/lib/herkomst";
 import { EMAIL_RE, TELEFOON_FOUT, telefoonOk, websiteOk } from "@/lib/contact-velden";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
 import type { Copy, Taal } from "./copy";
+import { AlOntvangen, useAlVerstuurd, useTraag } from "@/components/al-ontvangen";
+import { isTimeout, markeerVerstuurd } from "@/lib/aanvraag-verstuurd";
 
 const SUBMIT_URL = "/api/contact-submit";
-const TIMEOUT_MS = 10000;
+// Ruim boven het slechtste geval van de functie (Turnstile, Tuesday, mail, koude start): met 10 s zag een
+// bezoeker soms "lukte niet" terwijl de aanvraag wel binnenkwam (Alex 19/12).
+const TIMEOUT_MS = 25000;
 
 type Status = "leeg" | "bezig" | "klaar" | "fout";
 
@@ -61,11 +65,17 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
   const [fouten, setFouten] = useState<{ naam?: string; email?: string; telefoon?: string; bedrijfswebsite?: string }>({});
   const [status, setStatus] = useState<Status>("leeg");
   // Invultijd, één id per aanvraag (tegen dubbels), honeypot en Turnstile: zie formulier-bescherming.tsx.
-  const bescherming = useBescherming();
+  const bescherming = useBescherming("home");
+  const bezigRef = useRef(false);
+  const [timeout, setTimeoutFout] = useState(false);
+  const traag = useTraag(status === "bezig");
+  // Alex 19/12: na het hubformulier kwam iemand via "Lees hoe we te werk gaan" hier en vulde alles nog eens in.
+  const [alVerstuurd, tochInvullen] = useAlVerstuurd();
 
   const verstuur = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (status === "bezig") return;
+    // Twee klikken vlak na elkaar (voor de knop uit staat): maar één aanvraag.
+    if (status === "bezig" || bezigRef.current) return;
     const nieuw: typeof fouten = {};
     if (naam.trim().length < 2) nieuw.naam = f.naam;
     if (!EMAIL_RE.test(email.trim())) nieuw.email = f.email;
@@ -78,6 +88,7 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
       return;
     }
 
+    bezigRef.current = true;
     setStatus("bezig");
     pushEvent("form_submit", { location: "home_startgesprek", taal });
     const timer = new AbortController();
@@ -103,12 +114,15 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
       });
       bescherming.naVersturen(res.ok);
       if (!res.ok) throw new Error(`status ${res.status}`);
+      markeerVerstuurd("home");
       setStatus("klaar");
       pushEvent("form_submitted", { location: "home_startgesprek", taal });
-    } catch {
+    } catch (err) {
+      setTimeoutFout(isTimeout(err));
       setStatus("fout");
     } finally {
       clearTimeout(timeout);
+      bezigRef.current = false;
     }
   };
 
@@ -125,6 +139,8 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
       </div>
     );
   }
+
+  if (alVerstuurd) return <AlOntvangen tekst={t.alOntvangen} onToch={tochInvullen} />;
 
   return (
     <form onSubmit={verstuur} noValidate>
@@ -167,15 +183,20 @@ export function StartFormulier({ t, taal }: { t: Copy["slot"]["formulier"]; taal
 
       {status === "fout" && (
         <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-[0.875rem] leading-[1.5] text-red-700">
-          {t.fout.replace("{email}", CONTACT_EMAIL)}
+          {(timeout ? t.timeout : t.fout).replace("{email}", CONTACT_EMAIL)}
         </p>
       )}
 
       <div className="mt-6">
         <button type="submit" disabled={status === "bezig"} className="hp-btn hp-btn--accent hp-btn--lg w-full sm:w-auto">
-          {status === "bezig" ? t.bezig : t.knop}
+          {status === "bezig" ? t.bezig : status === "fout" ? t.opnieuw : t.knop}
           {status !== "bezig" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
         </button>
+        {status === "bezig" && traag && (
+          <p role="status" className="mt-3 text-[0.9375rem] font-medium text-[#1A2D63]">
+            {t.traag}
+          </p>
+        )}
       </div>
     </form>
   );

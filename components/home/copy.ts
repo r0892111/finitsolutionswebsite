@@ -459,10 +459,18 @@ export const VRAAG = {
   bericht: "Waar verlies je tijd, of wat wil je vragen?",
   berichtHint: "Bijvoorbeeld: we verliezen veel tijd aan offertes en werken met Teamleader.",
   knop: "Verstuur",
-  bezig: "Versturen…",
-  bedankt: "Bedankt, je bericht is aangekomen.",
-  bedanktSub: "Je krijgt meestal binnen 24 uur antwoord.",
-  fout: "Het versturen lukte niet. Probeer het opnieuw of mail ons op {email}.",
+  bezig: "Bezig met versturen…",
+  traag: "Nog even geduld, je bericht wordt verstuurd. Je hoeft niet opnieuw te klikken.",
+  bedankt: "We hebben je bericht ontvangen.",
+  bedanktSub: "Wat nu? Je krijgt meestal binnen 24 uur een persoonlijk antwoord. Je hoeft niets meer in te vullen.",
+  fout: "Het versturen lukte niet. Klik op 'Probeer opnieuw'. Lukt het nog niet, mail ons dan op {email}.",
+  timeout: "Dit duurt langer dan normaal. Misschien is je bericht toch al aangekomen. Klik op 'Probeer opnieuw': je maakt er geen tweede aanvraag mee.",
+  opnieuw: "Probeer opnieuw",
+  alOntvangen: {
+    titel: "We hebben je aanvraag al ontvangen.",
+    sub: "Je krijgt meestal binnen 24 uur een persoonlijk antwoord. Je hoeft dit formulier niet nog eens in te vullen.",
+    toch: "Toch iets toevoegen of een andere vraag?",
+  },
   // Eerlijk over de PAPI (25/11): elke aanvraag wordt voorbereid met openbare info en AI-tools.
   privacy: "We gebruiken je gegevens om te antwoorden. Om dat goed voor te bereiden, bekijken we openbare info over je bedrijf, ook met AI-tools.",
 };

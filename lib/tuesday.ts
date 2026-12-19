@@ -116,6 +116,34 @@ export function tuesdayItemLink(pad: string, id: number | null): string {
   return `https://crm.finitsolutions.be/b/${bord}${id ? `?item=${id}` : ""}`;
 }
 
+/**
+ * Een update (opmerking) bij een bestaand item, voor een tweede inzending van dezelfde persoon binnen
+ * 10 minuten (Alex 19/12, lib/formulier-wacht.ts). Platte tekst; Tuesday maakt er zelf HTML van. True als
+ * Tuesday ze aannam; nooit een uitzondering, en geen inhoud in de log.
+ */
+export async function updateNaarTuesday(itemId: number, tekst: string, wie: string): Promise<boolean> {
+  const sleutel = tuesdaySleutel();
+  if (!sleutel || !Number.isSafeInteger(itemId) || itemId <= 0) return false;
+  const timer = new AbortController();
+  const timeout = setTimeout(() => timer.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASIS}/items/${itemId}/updates`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sleutel}`, "Content-Type": "application/json" },
+      // Geen < of >: Tuesday leest tekst met een tag als HTML.
+      body: JSON.stringify({ body: tekst.replace(/[<>]/g, "") }),
+      signal: timer.signal,
+    });
+    if (!res.ok) console.error(`${wie}: Tuesday nam de update niet aan, status`, res.status);
+    return res.ok;
+  } catch (err) {
+    console.error(`${wie}: Tuesday niet bereikt voor de update`, err instanceof Error ? err.name : "onbekende fout");
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /** POST naar Tuesday. "off" zonder sleutel; nooit een uitzondering. `wie` staat in de log. */
 export async function naarTuesday(pad: string, body: unknown, wie: string): Promise<TuesdayStatus> {
   return (await naarTuesdayMetId(pad, body, wie)).status;

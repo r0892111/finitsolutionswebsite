@@ -9,7 +9,9 @@
  *    3 s na het laden verstuurd. Dan doen we alsof het lukte (200) en doen we niets.
  * 3. Turnstile (Cloudflare): alleen als TURNSTILE_SECRET_KEY in Netlify staat.
  * 4. Dubbel: hetzelfde `aanvraag_id` binnen 24 uur = dezelfde aanvraag, opnieuw verstuurd
- *    na een foutmelding. Dan 200 zonder iets opnieuw te doen.
+ *    na een foutmelding. Dan 200 zonder iets opnieuw te doen. Sinds 19/12 voorwaardelijk
+ *    geschreven (onlyIfNew): komen twee verzoeken met hetzelfde id tegelijk binnen, dan gaat er
+ *    maar één door.
  * 5. Teller: hooguit MAX_PER_UUR aanvragen per IP per uur, voor alle formulieren samen.
  *
  * Wat in de store staat (store "formulier-wacht", hoort bij de site zelf):
@@ -17,6 +19,8 @@
  *   we niet, alleen een hash met de dag erin, zodat die elke dag verandert.
  * - aanvraag/<id>: wanneer die aanvraag binnenkwam.
  * - papi/<dag>/<hash>: of er die dag al een PAPI-seintje vertrok voor dat e-mailadres.
+ * - persoon/<hash>: wanneer dezelfde persoon (e-mailadres of telefoonnummer, elk apart gehasht)
+ *   een lead werd en welk Tuesday-item dat is, voor `zelfdePersoon` (10 minuten, zie daar).
  * Oude sleutels ruimen we af en toe op. Lukt de store niet, dan laten we de aanvraag
  * door: een lead verliezen is erger dan een bot doorlaten.
  */
@@ -26,6 +30,15 @@ const STORE = "formulier-wacht";
 const MAX_PER_UUR = 5;
 const MIN_INVULTIJD_MS = 3000;
 const DAG_MS = 864e5;
+/**
+ * Het venster voor dezelfde persoon (Alex 19/12). Gemeten in Tuesday: de dubbel van 19/12 kwam 63 s na
+ * de eerste (hubformulier, dan het formulier op de homepage); een dubbeltik, opnieuw proberen na een
+ * time-out of een tweede formulier in hetzelfde bezoek valt ruim binnen 10 minuten. Langer niet: wie
+ * dagen later terugkomt (dat gebeurde ook, na 1 en 5 dagen via een nieuwe advertentie), is een nieuwe
+ * vraag die Luka zelf beoordeelt. Er gaat niets verloren: wat de tweede keer ingevuld werd, komt als
+ * update bij het eerste item (of als mail).
+ */
+export const DUBBEL_VENSTER_MS = 10 * 60 * 1000;
 
 // Onze site, de previews van Netlify (zesty-caramel-102bbb) en lokaal.
 const ONZE_ORIGIN =
@@ -110,6 +123,9 @@ async function ruimOp(): Promise<void> {
     const [soort, tijd] = b.key.split("/");
     if (soort === "teller" || soort === "papi") {
       if (tijd < grens.slice(0, tijd.length)) await s.delete(b.key);
+    } else if (soort === "persoon") {
+      const op = ((await s.get(b.key, { type: "json" })) as { tijd?: string } | null)?.tijd ?? "";
+      if (op < grens) await s.delete(b.key);
     } else if (soort === "aanvraag") {
       const op = (await s.get(b.key, { type: "text" })) ?? "";
       if (op < grens) await s.delete(b.key);
@@ -133,9 +149,14 @@ export async function wacht(req: Request, ip: string, body: Body, wie: string): 
   const id = aanvraagId(body);
   try {
     const s = store();
-    if (id && (await s.get(`aanvraag/${id}`, { type: "text" }))) return json(200, { ok: true, dubbel: true });
-    if (await teVeel(ip)) return json(429, { error: "te_veel" });
-    if (id) await s.set(`aanvraag/${id}`, new Date().toISOString());
+    // Voorwaardelijk: bestaat het id al (ook van een verzoek dat nog bezig is), dan schrijft dit niets.
+    if (id && (await s.set(`aanvraag/${id}`, new Date().toISOString(), { onlyIfNew: true })).modified === false) {
+      return json(200, { ok: true, dubbel: true });
+    }
+    if (await teVeel(ip)) {
+      if (id) await s.delete(`aanvraag/${id}`);
+      return json(429, { error: "te_veel" });
+    }
     // Opruimen laat de bezoeker niet wachten; lukt het eens niet, dan de volgende keer.
     void ruimOp().catch(() => undefined);
   } catch (err) {
@@ -166,6 +187,79 @@ export async function papiMagVandaag(wie: string): Promise<boolean> {
     return true;
   } catch {
     return true;
+  }
+}
+
+/** De eerdere lead van dezelfde persoon: wanneer, en het Tuesday-item (null als dat (nog) niet bestaat). */
+export type EerdereLead = { tijd: string; tuesdayId: number | null };
+
+/**
+ * De sleutels voor één persoon: het e-mailadres (kleine letters) en de cijfers van het telefoonnummer, elk
+ * apart gehasht. Twee sleutels, omdat het hubformulier sinds 10/12 geen e-mailadres vraagt en het
+ * formulier op de homepage wel: de dubbel van 19/12 had enkel het nummer gemeen.
+ */
+export async function persoonSleutels(email: string, telefoon: string): Promise<string[]> {
+  const uit: string[] = [];
+  const mail = email.trim().toLowerCase();
+  if (mail) uit.push(`persoon/${await hash(`mail|${mail}`)}`);
+  const cijfers = telefoon.replace(/\D/g, "");
+  if (cijfers.length >= 8) uit.push(`persoon/${await hash(`tel|${cijfers}`)}`);
+  return uit;
+}
+
+/**
+ * Werd dezelfde persoon de laatste DUBBEL_VENSTER_MS al een lead? Dan `eerdere`. Zo niet, dan merken we
+ * deze aanvraag meteen (voorwaardelijk schrijven: van twee verzoeken die tegelijk binnenkomen, wint er
+ * één; de andere krijgt de eerste als `eerdere`). Lukt de store niet, dan laten we door (een dubbele lead
+ * is beter dan een verloren lead). `tijd` is het merkje van deze aanvraag, voor `onthoudPersoon`.
+ */
+export async function zelfdePersoon(sleutels: string[], nu = Date.now()): Promise<{ eerdere: EerdereLead | null; tijd: string }> {
+  const tijd = new Date(nu).toISOString();
+  if (!sleutels.length) return { eerdere: null, tijd };
+  const vers = (d: unknown): d is EerdereLead => {
+    const e = d as Partial<EerdereLead> | null;
+    const t = typeof e?.tijd === "string" ? Date.parse(e.tijd) : NaN;
+    return Number.isFinite(t) && nu - t >= 0 && nu - t < DUBBEL_VENSTER_MS;
+  };
+  try {
+    const s = store();
+    const gelezen = await Promise.all(sleutels.map((k) => s.getWithMetadata(k, { type: "json" })));
+    // De eerdere met een Tuesday-item eerst: daar kan de update bij.
+    const eerder = gelezen.map((g) => g?.data).filter(vers).sort((a, b) => Number(!!b.tuesdayId) - Number(!!a.tuesdayId));
+    if (eerder.length) return { eerdere: { tijd: eerder[0].tijd, tuesdayId: eerder[0].tuesdayId ?? null }, tijd };
+    const merk: EerdereLead = { tijd, tuesdayId: null };
+    for (let i = 0; i < sleutels.length; i++) {
+      const g = gelezen[i];
+      const r = await s.setJSON(sleutels[i], merk, g?.etag ? { onlyIfMatch: g.etag } : { onlyIfNew: true });
+      if (r.modified === false) {
+        // Net door een ander verzoek gemerkt: dat is de eerste.
+        const nu2 = (await s.get(sleutels[i], { type: "json" })) as EerdereLead | null;
+        if (vers(nu2)) return { eerdere: { tijd: nu2.tijd, tuesdayId: nu2.tuesdayId ?? null }, tijd };
+      }
+    }
+  } catch (err) {
+    console.error("formulier-wacht: persoon niet nagekeken", err instanceof Error ? err.name : "onbekende fout");
+  }
+  return { eerdere: null, tijd };
+}
+
+/** Na de lead: het Tuesday-item bij het merkje, zodat een tweede inzending er een update bij kan zetten. */
+export async function onthoudPersoon(sleutels: string[], tijd: string, tuesdayId: number | null): Promise<void> {
+  try {
+    const s = store();
+    await Promise.all(sleutels.map((k) => s.setJSON(k, { tijd, tuesdayId } satisfies EerdereLead)));
+  } catch {
+    // Dan valt een tweede inzending terug op de mail.
+  }
+}
+
+/** De aanvraag mislukte helemaal: dezelfde persoon mag meteen opnieuw. */
+export async function vergeetPersoon(sleutels: string[]): Promise<void> {
+  try {
+    const s = store();
+    await Promise.all(sleutels.map((k) => s.delete(k)));
+  } catch {
+    // Niets aan te doen; na 10 minuten vervalt het merkje vanzelf.
   }
 }
 

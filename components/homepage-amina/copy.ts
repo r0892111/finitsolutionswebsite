@@ -146,9 +146,16 @@ export interface Copy {
       bericht: string;
       knop: string;
       bezig: string;
+      /** Onder de knop als het versturen langer dan 6 s duurt. */
+      traag: string;
       bedankt: string;
       bedanktSub: string;
       fout: string;
+      /** Geen antwoord binnen 25 s: misschien toch aangekomen; opnieuw proberen maakt geen tweede aanvraag. */
+      timeout: string;
+      opnieuw: string;
+      /** Er vertrok in dit tabblad al een aanvraag (lib/aanvraag-verstuurd.ts). */
+      alOntvangen: { titel: string; sub: string; toch: string };
     };
   };
   overOns: { metaTitel: string; metaBeschrijving: string };

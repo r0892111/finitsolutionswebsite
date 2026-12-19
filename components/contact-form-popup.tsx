@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { pushEvent } from "@/lib/analytics";
 import { herkomstVelden } from "@/lib/herkomst";
 import { useBescherming } from "@/components/formulier-bescherming";
+import { markeerVerstuurd } from "@/lib/aanvraag-verstuurd";
 import { TELEFOON_FOUT, telefoonOk } from "@/lib/contact-velden";
 
 // ============================================
@@ -60,7 +61,8 @@ function DotLoaderOverlay() {
 // netlify/functions/contact-submit.ts), niet meer naar n8n. Die webhook was
 // uitgevallen en de fout werd hier ingeslikt, waardoor leads stil verdwenen.
 const SUBMIT_URL = "/api/contact-submit";
-const TIMEOUT_MS = 10000;
+// 25 s: ruim boven het slechtste geval van de functie (Alex 19/12, zie components/hub/stap-formulier.tsx).
+const TIMEOUT_MS = 25000;
 
 function useFormSubmit() {
   const router = useRouter();
@@ -68,7 +70,7 @@ function useFormSubmit() {
   const [showLoader, setShowLoader] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // aanvraag_id, invultijd, honeypot en Turnstile (zie components/formulier-bescherming.tsx).
-  const { velden, naVersturen, extraVelden } = useBescherming();
+  const { velden, naVersturen, extraVelden } = useBescherming("popup");
 
   const submitForm = useCallback(
     async (formData: ContactFormData) => {
@@ -103,6 +105,8 @@ function useFormSubmit() {
         });
         if (!res.ok) throw new Error(`status ${res.status}`);
         naVersturen(true);
+        // Een ander formulier in dit tabblad zegt dan eerst dat de aanvraag al binnen is (lib/aanvraag-verstuurd.ts).
+        markeerVerstuurd("popup");
       } catch {
         naVersturen(false);
         // Bewust zichtbaar: als de aanvraag niet aankomt moet de bezoeker

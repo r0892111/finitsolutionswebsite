@@ -42,6 +42,12 @@
  * (hooguit één per e-mailadres per dag). Mislukt Tuesday én de mail, dan 502 en mag de
  * bezoeker opnieuw met hetzelfde aanvraag_id. Nieuwe functievorm (export default).
  *
+ * Sinds 19/12 (Alex: "dubbele aanvraag van iemand, dat is al vaker gebeurd"): dezelfde persoon
+ * (zelfde e-mailadres of telefoonnummer) binnen 10 minuten maakt geen tweede item. De bezoeker krijgt
+ * gewoon 200; wat hij de tweede keer invulde, komt als update bij het eerste item in Tuesday (lukt dat
+ * niet: als mail naar contact@). Geen tweede Telegram-melding en geen tweede PAPI. Het venster staat
+ * uitgelegd bij DUBBEL_VENSTER_MS in lib/formulier-wacht.ts.
+ *
  * Nodige env-variabelen in Netlify:
  *   BREVO_API_KEY      (verplicht) — Brevo → SMTP & API → API Keys
  *   CONTACT_TO_EMAIL   (optioneel) — ontvanger,  standaard contact@finitsolutions.be
@@ -60,10 +66,10 @@ import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { eigenPagina } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { eersteStap, kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
+import { eersteStap, kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, updateNaarTuesday, type TuesdayStatus } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
-import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
+import { aanvraagId, eenRegel, onthoudPersoon, persoonSleutels, vergeet, vergeetPersoon, wacht, zelfdePersoon, type EerdereLead } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact } from "../../lib/brevo-mail";
 import { HUB } from "../../components/hub/copy";
 
@@ -200,6 +206,45 @@ function herkomstRegel(h: HerkomstVelden): string {
   return [h.bron || "direct", h.reel ? `post ${h.reel}` : "", ...h.utm.map(([k, w]) => `${k}=${w}`)].filter(Boolean).join(" · ");
 }
 
+type Rij = [string, string | string[]];
+
+/** De rijen als platte tekst (voor de update in Tuesday). */
+function rijenTekst(rijen: Rij[]): string {
+  return rijen.map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join("; ") : v}`).join("\n");
+}
+
+/**
+ * Dezelfde persoon kwam de laatste 10 minuten al binnen (Alex 19/12). Geen nieuw item, geen Telegram, geen PAPI:
+ * wat hij nu invulde gaat als update bij het eerste item in Tuesday, en lukt dat niet (geen item, Tuesday
+ * onbereikbaar) als mail naar contact@, zodat er niets verloren gaat. De bezoeker krijgt altijd 200.
+ */
+async function tweedeKeer(eerdere: EerdereLead, a: { naam: string; email: string; bron: string; rijen: Rij[] }): Promise<Response> {
+  const seconden = Math.max(0, Math.round((Date.now() - Date.parse(eerdere.tijd)) / 1000));
+  const kop = `Dezelfde persoon verstuurde ${seconden} s later opnieuw een formulier (${a.bron}). Er is geen tweede item gemaakt; dit vulde hij de tweede keer in:`;
+  const inTuesday = eerdere.tuesdayId ? await updateNaarTuesday(eerdere.tuesdayId, `${kop}\n\n${rijenTekst(a.rijen)}`, "contact-submit") : false;
+  console.log("contact-submit: zelfde persoon binnen 10 minuten, geen nieuw item", inTuesday ? "(update in Tuesday)" : "(mail)");
+  if (!inTuesday) {
+    const link = tuesdayItemLink(TUESDAY.socials, eerdere.tuesdayId);
+    const html = `
+    <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1A2D63">
+      <h2 style="margin:0 0 12px">Dezelfde aanvraag opnieuw verstuurd</h2>
+      <p style="margin:0 0 16px;font-size:15px">${esc(kop)}</p>
+      <table cellpadding="6" style="border-collapse:collapse;font-size:15px">
+        ${a.rijen
+          .map(([k, v]) => `<tr><td style="color:#6C7590;vertical-align:top">${esc(k)}</td><td><strong>${Array.isArray(v) ? v.map((x) => `&bull; ${esc(x)}`).join("<br>") : esc(v)}</strong></td></tr>`)
+          .join("")}
+      </table>
+      <p style="margin:16px 0 0;font-size:14px;color:#6C7590">Eerste aanvraag in Tuesday: <a href="${esc(link)}" style="color:#1A2D63">${eerdere.tuesdayId ? "het item" : "bord Socials (geen item: kijk de eerste mail na)"}</a>. Voeg wat nieuw is toe aan dat item.</p>
+    </div>`;
+    try {
+      await mailNaarContact({ onderwerp: `Opnieuw verstuurd: ${a.naam}`, html, ...(a.email ? { antwoordAan: { email: a.email, naam: a.naam } } : {}) }, "contact-submit");
+    } catch (err) {
+      console.error("contact-submit: mail voor de tweede inzending niet verstuurd", err instanceof Error ? err.name : "onbekende fout");
+    }
+  }
+  return json(200, { ok: true, dubbel: true });
+}
+
 export default async (req: Request, context: Context): Promise<Response> => {
   if (req.method !== "POST") {
     return json(405, { error: "method_not_allowed" });
@@ -264,6 +309,31 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // Tuesday, monday en de kijkbeurt lopen parallel. Alles gaat naar Socials: de hub naar de
   // eerste groep, popup en vraagformulier naar "Ads en content" (vast id).
   const hub = vanHub ? leesHub(body.hub) : null;
+
+  // Alle velden van het formulier, in de volgorde van het formulier (Alex, 10/12: de keuzevragen stonden
+  // niet in de tabel, enkel als losse tekst eronder). Een vraag met meerdere antwoorden wordt een lijstje.
+  // De antwoorden van de hub komen uit de gecontroleerde velden (leesHub), niet uit de tekst van de browser.
+  const rijen: Array<[string, string | string[]]> = [];
+  if (hub) {
+    rijen.push([hubLabel("rol"), hub.rol || "—"], [hubLabel("grootte"), hub.grootte || "—"], [hubLabel("tijd"), hub.meesteTijd.length ? hub.meesteTijd : "—"]);
+    if (hub.eerst) rijen.push(["Wil als eerste", hub.eerst]);
+  }
+  rijen.push(
+    [hub ? "Voornaam" : "Naam", naam],
+    ["E-mail", email || "— (niet gevraagd op de hub: vraag het aan de telefoon)"],
+    ["Telefoon", telefoon || "—"],
+    ["Website", bedrijfswebsite || "—"]
+  );
+  if (hub) rijen.push(["Video bekeken", hub.vslProcent > 0 ? `tot ${hub.vslProcent} %` : "niet in dit bezoek"]);
+  rijen.push(["Pagina", bron]);
+  // Via welk kanaal en welke advertentie de lead binnenkwam (lib/herkomst.ts).
+  if (herkomst) rijen.push(["Herkomst", herkomstRegel(herkomst)]);
+
+  // Dezelfde persoon binnen 10 minuten (lib/formulier-wacht.ts): geen tweede item, wel 200.
+  const persoon = await persoonSleutels(email, telefoon);
+  const { eerdere, tijd: merkTijd } = await zelfdePersoon(persoon);
+  if (eerdere) return await tweedeKeer(eerdere, { naam, email, bron, rijen });
+
   let tuesdayBelofte: Promise<{ status: TuesdayStatus; id: number | null }> = Promise.resolve({ status: "off", id: null });
   // Voor de Telegram-melding: enkel het bedrijf (domein) en de bron, nooit de naam van de persoon.
   const eigenDomein = email.split("@")[1]?.toLowerCase() ?? "";
@@ -346,6 +416,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
 
   const tuesday = await tuesdayBelofte;
   const tuesdayStatus = tuesday.status;
+  // Het merkje van deze persoon krijgt het item, zodat een tweede inzending er een update bij kan zetten.
+  if (tuesdayStatus === "ok") await onthoudPersoon(persoon, merkTijd, tuesday.id);
   const tuesdayLink = tuesdayItemLink(TUESDAY.socials, tuesday.id);
   await kijkBelofte;
   const bord = "Socials";
@@ -355,25 +427,6 @@ export default async (req: Request, context: Context): Promise<Response> => {
       : tuesdayStatus === "failed"
         ? `<p style="margin:8px 0 0;font-size:14px;color:#b45309">Tuesday: item aanmaken mislukt, voeg deze manueel toe op het bord ${bord}.</p>`
         : "";
-
-  // Alle velden van het formulier, in de volgorde van het formulier (Alex, 10/12: de keuzevragen stonden
-  // niet in de tabel, enkel als losse tekst eronder). Een vraag met meerdere antwoorden wordt een lijstje.
-  // De antwoorden van de hub komen uit de gecontroleerde velden (leesHub), niet uit de tekst van de browser.
-  const rijen: Array<[string, string | string[]]> = [];
-  if (hub) {
-    rijen.push([hubLabel("rol"), hub.rol || "—"], [hubLabel("grootte"), hub.grootte || "—"], [hubLabel("tijd"), hub.meesteTijd.length ? hub.meesteTijd : "—"]);
-    if (hub.eerst) rijen.push(["Wil als eerste", hub.eerst]);
-  }
-  rijen.push(
-    [hub ? "Voornaam" : "Naam", naam],
-    ["E-mail", email || "— (niet gevraagd op de hub: vraag het aan de telefoon)"],
-    ["Telefoon", telefoon || "—"],
-    ["Website", bedrijfswebsite || "—"]
-  );
-  if (hub) rijen.push(["Video bekeken", hub.vslProcent > 0 ? `tot ${hub.vslProcent} %` : "niet in dit bezoek"]);
-  rijen.push(["Pagina", bron]);
-  // Via welk kanaal en welke advertentie de lead binnenkwam (lib/herkomst.ts).
-  if (herkomst) rijen.push(["Herkomst", herkomstRegel(herkomst)]);
 
   // Het bericht van de hub is de samenvatting die de browser maakt van dezelfde antwoorden: die staan nu
   // in de tabel, en de mail heet een aanvraag. Zonder leesbare hub-velden (zou niet mogen) blijft het
@@ -436,6 +489,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // Geen Tuesday: de mail is het vangnet. Mislukt die ook, dan mag de bezoeker opnieuw.
   if (!mailOk) {
     await vergeet(id);
+    await vergeetPersoon(persoon);
     return json(502, { error: "mail_failed" });
   }
   return json(200, { ok: true, tuesday: tuesdayStatus });
