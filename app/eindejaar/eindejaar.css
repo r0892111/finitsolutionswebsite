@@ -50,7 +50,9 @@
 /* Voor wie wel en niet: grijsgroen en bordeaux in plaats van groen en rood */
 .hub-kit .hub-wie-kaart { box-shadow: 0 1px 2px rgba(33, 25, 21, 0.04), 0 18px 40px -28px rgba(33, 25, 21, 0.35); }
 .hub-kit .hub-wie-kaart--wel { --wie: var(--finit-grijsgroen); --wie-zacht: #E3E7DF; border-color: rgba(68, 87, 63, 0.25); background: #FFFFFF; }
-.hub-kit .hub-wie-kaart--niet { --wie: var(--finit-bordeaux); --wie-zacht: var(--kit-zalm-35); border-color: rgba(115, 36, 47, 0.22); background: #FFFFFF; }
+/* 'Niet voor jou' in donkerblauw van de kit, niet in rood/bordeaux: rood = fout/gevaar en zet aan tot vermijden
+   (Elliot e.a. 2007-2009; NN/g: rood enkel voor fouten). Blauw = rustig en betrouwbaar (Labrecque & Milne 2012). */
+.hub-kit .hub-wie-kaart--niet { --wie: #2F4862; --wie-zacht: #E4EDF5; border-color: rgba(47, 72, 98, 0.22); background: #FFFFFF; }
 .hub-kit .hub-wie-icoon { color: var(--finit-off-white); }
 /* Kleine vinkjes en kruisjes: vol vlak met off-white teken (Alex 24/12: meer contrast) */
 .hub-kit .hub-wie-icoon--klein { background: var(--wie); color: var(--finit-off-white); }
