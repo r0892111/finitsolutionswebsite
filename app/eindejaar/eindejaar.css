@@ -13,6 +13,10 @@
   --kit-rand: #DFD9D4;
   --kit-zalm-20: #F1EBE6;
   --kit-zalm-35: #EBE5E0;
+  /* Accent van de pagina (kopwoord, onderstreping, knop bij hover, vraagteller). Thema A = bordeaux + zalm. */
+  --ej-accent: #73242F;
+  --ej-accent-licht: #EFB6A0;
+  --ej-accent-rgb: 115, 36, 47;
   background: var(--finit-off-white);
 }
 
@@ -22,7 +26,7 @@
 /* Knoppen */
 .hub-kit .hp-btn:focus-visible { outline-color: var(--finit-bijna-zwart); }
 .hub-kit .hp-btn--primary { color: var(--finit-off-white); background: var(--finit-bijna-zwart); box-shadow: 0 8px 20px -8px rgba(33, 25, 21, 0.45); }
-.hub-kit .hp-btn--primary:hover:not(:disabled) { background: var(--finit-bordeaux); box-shadow: 0 12px 26px -8px rgba(115, 36, 47, 0.5); }
+.hub-kit .hp-btn--primary:hover:not(:disabled) { background: var(--ej-accent); box-shadow: 0 12px 26px -8px rgba(var(--ej-accent-rgb), 0.5); }
 .hub-kit .hp-btn--primary:active:not(:disabled) { background: var(--finit-bijna-zwart); }
 .hub-kit .hp-link { color: var(--finit-bijna-zwart); text-decoration-color: rgba(33, 25, 21, 0.35); }
 .hub-kit .hp-link:hover { text-decoration-color: var(--finit-bijna-zwart); }
@@ -31,7 +35,7 @@
 .hub-kit .hp-card { border-color: var(--kit-rand); box-shadow: 0 1px 2px rgba(33, 25, 21, 0.04), 0 16px 40px -24px rgba(33, 25, 21, 0.25); }
 
 /* De onderstreping onder het accentwoord: zalm (het roze van de kit) */
-.hub-kit .hp-onder path { stroke: var(--finit-zalm); stroke-opacity: 0.9; }
+.hub-kit .hp-onder path { stroke: var(--ej-accent-licht); stroke-opacity: 0.9; }
 
 /* Formulier: keuzes */
 .hub-kit .hp-keuze:hover { border-color: rgba(33, 25, 21, 0.5); }
@@ -50,9 +54,7 @@
 /* Voor wie wel en niet: grijsgroen en bordeaux in plaats van groen en rood */
 .hub-kit .hub-wie-kaart { box-shadow: 0 1px 2px rgba(33, 25, 21, 0.04), 0 18px 40px -28px rgba(33, 25, 21, 0.35); }
 .hub-kit .hub-wie-kaart--wel { --wie: var(--finit-grijsgroen); --wie-zacht: #E3E7DF; border-color: rgba(68, 87, 63, 0.25); background: #FFFFFF; }
-/* 'Niet voor jou' in donkerblauw van de kit, niet in rood/bordeaux: rood = fout/gevaar en zet aan tot vermijden
-   (Elliot e.a. 2007-2009; NN/g: rood enkel voor fouten). Blauw = rustig en betrouwbaar (Labrecque & Milne 2012). */
-.hub-kit .hub-wie-kaart--niet { --wie: #2F4862; --wie-zacht: #E4EDF5; border-color: rgba(47, 72, 98, 0.22); background: #FFFFFF; }
+.hub-kit .hub-wie-kaart--niet { --wie: var(--finit-bordeaux); --wie-zacht: var(--kit-zalm-35); border-color: rgba(115, 36, 47, 0.22); background: #FFFFFF; }
 .hub-kit .hub-wie-icoon { color: var(--finit-off-white); }
 /* Kleine vinkjes en kruisjes: vol vlak met off-white teken (Alex 24/12: meer contrast) */
 .hub-kit .hub-wie-icoon--klein { background: var(--wie); color: var(--finit-off-white); }
@@ -93,3 +95,6 @@ body:has(.hub-kit) .bv-confetti:nth-child(4n) { background: #BFD730 !important; 
 
 /* Elke zin van de lopende tekst begint op een eigen regel (Alex 24/12), op pc en gsm. */
 .hub-kit .hub-lead-deel { display: block; text-wrap: balance; }
+
+/* Accentwoorden in de kop en de vraagteller volgen het thema */
+.hub-kit [class~="text-[#73242F]"], .hub-kit [class~="text-[#2F55C4]"] { color: var(--ej-accent) !important; }

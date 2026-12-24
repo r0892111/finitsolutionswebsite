@@ -143,7 +143,7 @@ export function EindejaarPagina() {
       <section className="hub-hero hub-hero-vsl">
         <div className="hub-wrap text-center">
           <a href={T.taal.home} className="hub-logo mx-auto flex w-fit" aria-label={T.taal.logo}>
-            <Image src="/eindejaar/finit-logo.svg" alt="Finit Solutions" width={257} height={105} className="h-10 w-auto sm:h-12" priority unoptimized />
+            <Image src="/eindejaar/finit-logo.svg" alt="Finit Solutions" width={257} height={105} className="h-12 w-auto sm:h-16" priority unoptimized />
           </a>
 
           <h1 className="hp-display hub-titel mx-auto text-balance font-bold text-[#211915]">
