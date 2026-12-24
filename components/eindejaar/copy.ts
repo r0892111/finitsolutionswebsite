@@ -26,11 +26,10 @@ export const EJ: HubTekst = {
   // Hero: de kop is de haak van de advertentie, zodat wie klikt meteen herkent waar hij is.
   kop: { voor: "Heb je nog", accent: "budget\u00A0over", na: "voor 2026?" },
   haak: "In 2027 zijn er twee soorten bedrijven: die met AI, en die zonder.",
+  // Elke zin begint op een nieuwe regel (Alex 24/12): twee stukken, elk als blok (zie eindejaar.css).
   sub: [
     "ChatGPT is handig, maar het neemt geen echt werk over.",
-    "Een **company\u00A0brain** wel:",
-    "met de kennis van je eigen bedrijf,",
-    "en zoals **jullie** het doen.",
+    "Een **company\u00A0brain** wel: met de kennis van je eigen bedrijf, en zoals **jullie** het doen.",
   ],
   naarVideo: "Bekijk deze video om te weten of het iets voor jou is.",
 

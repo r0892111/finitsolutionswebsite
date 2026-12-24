@@ -11,13 +11,13 @@
   --kit-inkt-82: #48403C;
   --kit-inkt-62: #736C67;
   --kit-rand: #DFD9D4;
-  --kit-zalm-20: #F7E7DE;
-  --kit-zalm-35: #F5DED3;
+  --kit-zalm-20: #F1EBE6;
+  --kit-zalm-35: #EBE5E0;
   background: var(--finit-off-white);
 }
 
 /* Stippen: zalm/bordeaux in plaats van marineblauw */
-.hub-kit .hp-stippen { background-image: radial-gradient(rgba(115, 36, 47, 0.13) 1px, transparent 1px); }
+.hub-kit .hp-stippen { background-image: radial-gradient(rgba(33, 25, 21, 0.09) 1px, transparent 1px); }
 
 /* Knoppen */
 .hub-kit .hp-btn:focus-visible { outline-color: var(--finit-bijna-zwart); }
@@ -49,9 +49,11 @@
 
 /* Voor wie wel en niet: grijsgroen en bordeaux in plaats van groen en rood */
 .hub-kit .hub-wie-kaart { box-shadow: 0 1px 2px rgba(33, 25, 21, 0.04), 0 18px 40px -28px rgba(33, 25, 21, 0.35); }
-.hub-kit .hub-wie-kaart--wel { --wie: var(--finit-grijsgroen); --wie-zacht: #E3E7DF; border-color: rgba(68, 87, 63, 0.25); background: linear-gradient(180deg, #EEF1EA 0%, #FFFFFF 160px); }
-.hub-kit .hub-wie-kaart--niet { --wie: var(--finit-bordeaux); --wie-zacht: var(--kit-zalm-35); border-color: rgba(115, 36, 47, 0.22); background: linear-gradient(180deg, #FBEFEA 0%, #FFFFFF 160px); }
+.hub-kit .hub-wie-kaart--wel { --wie: var(--finit-grijsgroen); --wie-zacht: #E3E7DF; border-color: rgba(68, 87, 63, 0.25); background: #FFFFFF; }
+.hub-kit .hub-wie-kaart--niet { --wie: var(--finit-bordeaux); --wie-zacht: var(--kit-zalm-35); border-color: rgba(115, 36, 47, 0.22); background: #FFFFFF; }
 .hub-kit .hub-wie-icoon { color: var(--finit-off-white); }
+/* Kleine vinkjes en kruisjes: vol vlak met off-white teken (Alex 24/12: meer contrast) */
+.hub-kit .hub-wie-icoon--klein { background: var(--wie); color: var(--finit-off-white); }
 .hub-kit .hub-wie-lijst li { border-top-color: #EAE4DF; color: var(--kit-inkt-82); }
 
 /* De cookiebalk (staat buiten .hub-kit, in de layout van de site): op deze pagina ook in de kitkleuren */
@@ -66,17 +68,26 @@ body:has(.hub-kit) [data-cookie-banner] .bg-white { background: #F9F3EE; }
 body:has(.hub-kit) .bv-achtergrond { background: rgba(33, 25, 21, 0.45); }
 body:has(.hub-kit) .bv-venster { background: #F9F3EE; }
 body:has(.hub-kit) .bv-sluit { color: #736C67; }
-body:has(.hub-kit) .bv-sluit:hover { background: #F7E7DE; color: #211915; }
+body:has(.hub-kit) .bv-sluit:hover { background: #F1EBE6; color: #211915; }
 body:has(.hub-kit) .bv-vink { background: #211915; box-shadow: 0 12px 28px -12px rgba(33, 25, 21, 0.7); }
 body:has(.hub-kit) .bv-titel { color: #211915; }
 body:has(.hub-kit) .bv-sub { color: #48403C; }
-body:has(.hub-kit) .bv-urgentie { background: #F7E7DE; border-color: rgba(115, 36, 47, 0.2); color: #211915; }
+body:has(.hub-kit) .bv-urgentie { background: #F1EBE6; border-color: rgba(115, 36, 47, 0.2); color: #211915; }
 body:has(.hub-kit) .bv-urgentie svg { color: #73242F; }
 body:has(.hub-kit) .bv-venster .hp-btn--primary { color: #F9F3EE; background: #211915; box-shadow: 0 8px 20px -8px rgba(33, 25, 21, 0.45); }
 body:has(.hub-kit) .bv-venster .hp-btn--primary:hover { background: #73242F; }
 body:has(.hub-kit) .bv-knop--terug { border-color: rgba(33, 25, 21, 0.2); background: #fff; color: #211915; }
-body:has(.hub-kit) .bv-knop--terug:hover { background: #F7E7DE; }
+body:has(.hub-kit) .bv-knop--terug:hover { background: #F1EBE6; }
 body:has(.hub-kit) .bv-confetti:nth-child(4n+1) { background: #211915 !important; }
 body:has(.hub-kit) .bv-confetti:nth-child(4n+2) { background: #73242F !important; }
 body:has(.hub-kit) .bv-confetti:nth-child(4n+3) { background: #EFB6A0 !important; }
 body:has(.hub-kit) .bv-confetti:nth-child(4n) { background: #BFD730 !important; }
+
+/* Achtergrond = het off-white van de kit, zonder roze zweem (Alex 24/12). De vragensectie (op de hub lichtgrijs)
+   wordt hier wit, de kaarten erin off-white, zodat er toch onderscheid blijft. */
+.hub-kit main { background-color: #F9F3EE; }
+.hub-kit #twijfels { background-color: #FFFFFF !important; }
+.hub-kit #twijfels .hp-card { background: #F9F3EE; }
+
+/* Elke zin van de lopende tekst begint op een eigen regel (Alex 24/12), op pc en gsm. */
+.hub-kit .hub-lead-deel { display: block; text-wrap: balance; }

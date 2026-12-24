@@ -211,7 +211,7 @@ export function EindejaarPagina() {
             <a
               href={T.naarWebsite.href}
               onClick={() => pushEvent("hub_klik", { ...meta, keuze: "website_aanpak" })}
-              className="hub-naar-website inline-flex items-center rounded-full border border-[#211915]/20 bg-white font-semibold text-[#211915] transition-colors hover:bg-[#F7E7DE]"
+              className="hub-naar-website inline-flex items-center rounded-full border border-[#211915]/20 bg-white font-semibold text-[#211915] transition-colors hover:bg-[#F1EBE6]"
             >
               {/* Op gsm bewust twee regels: de vraag, dan de rest. */}
               <span>
@@ -261,7 +261,7 @@ export function EindejaarPagina() {
       </section>
 
       {/* 5. Veelgestelde vragen: allemaal zichtbaar, in één kaart zoals op de homepage (Amina 26/11). */}
-      <section id="twijfels" className="hp-stippen scroll-mt-4 bg-[#F7E7DE] py-[var(--hub-r5)]">
+      <section id="twijfels" className="hp-stippen scroll-mt-4 bg-[#F1EBE6] py-[var(--hub-r5)]">
         <div className="hub-faq-wrap">
           <h2 className={KOP}>
             {T.twijfels.titel.voor} <Onder>{T.twijfels.titel.accent}</Onder>
