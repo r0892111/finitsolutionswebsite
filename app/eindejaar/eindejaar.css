@@ -99,3 +99,14 @@ body:has(.hub-kit) .bv-confetti:nth-child(4n) { background: #BFD730 !important; 
 
 /* Accentwoorden in de kop en de vraagteller volgen het thema */
 .hub-kit [class~="text-[#73242F]"], .hub-kit [class~="text-[#2F55C4]"] { color: var(--ej-accent) !important; }
+
+/* De prijsregel staat even ver van de logo's als van de knop (Alex 24/12: "equal spacing"), op pc en gsm. */
+.hub-kit .hub-onder-video { margin-top: var(--hub-r4); margin-bottom: var(--hub-r4); }
+
+/* Gsm: de hero-teksten benutten de breedte (Alex 24/12: "nogal smallekes"). Geen 'balance' meer, die maakte
+   de regels smal; wel 'pretty' (geen los woordje op de laatste regel). */
+@media (max-width: 767px) {
+  .hub-kit .hub-haak, .hub-kit .hub-lead, .hub-kit .hub-lead-deel { text-wrap: pretty; max-width: none; }
+  .hub-kit .hub-haak { margin-inline: -4px; }
+  .hub-kit .hub-lead { margin-inline: -8px; }
+}
