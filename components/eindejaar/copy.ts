@@ -36,7 +36,7 @@ export const EJ: HubTekst = {
   // Onder de video, boven de knop: de eindejaarsprijs (Alex 24/12) en de start in januari.
   onderVideo: [
     `Eindejaarsprijs: opstart vanaf ${EJ_PRIJS.opstart}, geldig tot ${EJ_PRIJS.tot}.`,
-    "Wil je in januari al starten?",
+    "Wil je vanaf februari al werkende AI-agents?",
   ],
 
   formulier: {
