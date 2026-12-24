@@ -12,7 +12,7 @@ import { AuthProvider } from '@/contexts/auth-context';
 const SITE_TITLE = 'Finit Solutions | AI die werkt zoals jouw bedrijf werkt';
 // Volgens Karels scope van het nieuwe aanbod (17/12/2026): een company brain op Finit OS (Alex 24/12: oud deelbeeld "zwaar verouderd").
 const SITE_DESCRIPTION =
-  "Een company brain: alles over hoe je bedrijf werkt, op één plek, zodat AI ermee kan werken. Je mails, bestanden en programma's gekoppeld, en jij beslist wat AI doet. Voor zaakvoerders van Vlaamse kmo's. Het eerste gesprek is gratis.";
+  "Een company brain: alles over hoe je bedrijf werkt, op één plek, zodat AI ermee kan werken. Je mails, bestanden en programma's gekoppeld, en jij beslist wat AI doet. Voor zaakvoerders van Vlaamse kmo's. Krijg een gratis analyse van experts.";
 
 export const metadata: Metadata = {
   title: {
