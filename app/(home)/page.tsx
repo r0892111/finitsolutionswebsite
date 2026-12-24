@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   title: { absolute: NL.meta.titel },
   description: NL.meta.beschrijving,
   alternates: { canonical: "/", languages: { "nl-BE": "/", en: "/en/", "x-default": "/" } },
-  openGraph: { title: NL.meta.titel, description: NL.meta.beschrijving, url: "/", siteName: "Finit Solutions", locale: "nl_BE", type: "website", images: ["/og-image.png"] },
-  twitter: { card: "summary_large_image", title: NL.meta.titel, description: NL.meta.beschrijving, images: ["/og-image.png"] },
+  openGraph: { title: NL.meta.titel, description: NL.meta.beschrijving, url: "/", siteName: "Finit Solutions", locale: "nl_BE", type: "website", images: ["/og-finit.png"] },
+  twitter: { card: "summary_large_image", title: NL.meta.titel, description: NL.meta.beschrijving, images: ["/og-finit.png"] },
 };
 
 export default function Home() {
