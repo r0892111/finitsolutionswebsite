@@ -15,7 +15,7 @@ export const EN: Copy = {
   meta: {
     titel: "Finit Solutions | AI that works the way your company works",
     beschrijving:
-      "A company brain: everything about how your business works, in one place, so AI can work with it. Your email, files and software connected, and you decide what AI does. For owners of Flemish SMEs. Get a free analysis from experts.",
+      "A company brain: everything about how your business works, in one place, so AI can work with it. Your email, files and software connected, and you decide what AI does. For owners of Flemish SMEs. Get a free analysis by our experts.",
   },
 
   nav: {
