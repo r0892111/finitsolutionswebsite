@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   title: { absolute: EN.gratis.metaTitel },
   description: beschrijving,
   alternates: { canonical: "/en/free-resources/", languages: { "nl-BE": "/gratis-materiaal/", en: "/en/free-resources/", "x-default": "/gratis-materiaal/" } },
-  openGraph: { title: EN.gratis.metaTitel, description: beschrijving, url: "/en/free-resources/", siteName: "Finit Solutions", locale: "en_GB", type: "website", images: ["/og-image.png"] },
-  twitter: { card: "summary_large_image", title: EN.gratis.metaTitel, description: beschrijving, images: ["/og-image.png"] },
+  openGraph: { title: EN.gratis.metaTitel, description: beschrijving, url: "/en/free-resources/", siteName: "Finit Solutions", locale: "en_GB", type: "website", images: ["/og-finit.png"] },
+  twitter: { card: "summary_large_image", title: EN.gratis.metaTitel, description: beschrijving, images: ["/og-finit.png"] },
 };
 
 export default function FreeResources() {

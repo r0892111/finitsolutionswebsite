@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: { absolute: NL.overOns.metaTitel },
   description: NL.overOns.metaBeschrijving,
   alternates: { canonical: "/over-ons/", languages: { "nl-BE": "/over-ons/", en: "/en/about/", "x-default": "/over-ons/" } },
-  openGraph: { title: NL.overOns.metaTitel, description: NL.overOns.metaBeschrijving, url: "/over-ons/", siteName: "Finit Solutions", locale: "nl_BE", type: "website", images: ["/og-image.png"] },
+  openGraph: { title: NL.overOns.metaTitel, description: NL.overOns.metaBeschrijving, url: "/over-ons/", siteName: "Finit Solutions", locale: "nl_BE", type: "website", images: ["/og-finit.png"] },
 };
 
 export default function OverOns() {

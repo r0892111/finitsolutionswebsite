@@ -9,9 +9,10 @@ import { CookieSettingsModal } from '@/components/cookie-settings-modal';
 import { LanguageProvider } from '@/contexts/language-context';
 import { AuthProvider } from '@/contexts/auth-context';
 
-const SITE_TITLE = 'Finit Solutions | Jouw bedrijf, klaar voor AI';
+const SITE_TITLE = 'Finit Solutions | AI die werkt zoals jouw bedrijf werkt';
+// Volgens Karels scope van het nieuwe aanbod (17/12/2026): een company brain op Finit OS (Alex 24/12: oud deelbeeld "zwaar verouderd").
 const SITE_DESCRIPTION =
-  "In vier weken analyseren wij je bedrijf en leggen we alles vast in een brein. Daarna bouwen we AI-werknemers, koppelingen, software en websites die elke dag werk uit je handen nemen. Voor Vlaamse KMO's.";
+  "Een company brain: alles over hoe je bedrijf werkt, op één plek, zodat AI ermee kan werken. Je mails, bestanden en programma's gekoppeld, en jij beslist wat AI doet. Voor zaakvoerders van Vlaamse kmo's. Het eerste gesprek is gratis.";
 
 export const metadata: Metadata = {
   title: {
@@ -39,10 +40,10 @@ export const metadata: Metadata = {
     siteName: 'Finit Solutions',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-finit.png',
         width: 1200,
         height: 630,
-        alt: 'Finit Solutions: leg jouw AI-fundament',
+        alt: 'Finit Solutions: AI die werkt zoals jouw bedrijf werkt',
       },
     ],
     locale: 'nl_BE',
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/og-image.png'],
+    images: ['/og-finit.png'],
     creator: '@finitsolutions',
   },
   robots: {
@@ -98,7 +99,7 @@ export default function RootLayout({
               "name": "Finit Solutions",
               "url": "https://finitsolutions.be",
               "logo": "https://finitsolutions.be/icon-512.png",
-              "image": "https://finitsolutions.be/og-image.png",
+              "image": "https://finitsolutions.be/og-finit.png",
               "description": SITE_DESCRIPTION,
               "address": {
                 "@type": "PostalAddress",
