@@ -6,8 +6,8 @@
  * (formulier, speler, gratis-materiaalstrook). Het aanbod volgt Karels scope van 17/12/2026
  * (company brain op Finit OS: opstart + licentie per maand met een jaarcontract,
  * brain/wiki/sources/2026-12-17-kernaanbod-en-finit-os-verduidelijkingen-karel.md).
- * De prijzen "vanaf €3.250 opstart" en "vanaf €300 per maand" zijn Alex' woorden van 24/12
- * (de prijslijst van 17/12 begint bij €3.950 en €395: dit is de eindejaarsprijs).
+ * Prijs (Karel 24/12, chat met Alex): "vanaf 3950 en 395/maand ma ik zou mss da maandelijkse er niet bijdoen";
+ * "Laat sales de indexering en de maandelijkse fee uitleggen". Geldig tot 15 januari: Alex vroeg het, Karel "is goed".
  *
  * Regels: niets verzinnen, geen gedachtestreepjes, geen uitroeptekens, geen hype.
  * Het eerste gesprek duurt 60 minuten. De knop heet overal "Boek een conversatie" (Alex 25/11).
@@ -15,13 +15,13 @@
 
 import { HUB, type HubTekst } from "@/components/hub/copy";
 
-export const EJ_PRIJS = { opstart: "€3.250", licentie: "€300" };
+export const EJ_PRIJS = { opstart: "€3.950", tot: "15 januari" };
 
 export const EJ: HubTekst = {
   ...HUB,
   metaTitel: "Nog budget over voor 2026? Start in januari met AI die werkt zoals jij",
   metaBeschrijving:
-    "Voor zaakvoerders en management van kmo's. Een company brain dat je mails, bestanden en programma's kent en werkt zoals jouw bedrijf werkt. Eindejaarsprijs: opstart vanaf €3.250, licentie vanaf €300 per maand.",
+    "Voor zaakvoerders en management van kmo's. Een company brain dat je mails, bestanden en programma's kent en werkt zoals jouw bedrijf werkt. Eindejaarsprijs: opstart vanaf €3.950, geldig tot 15 januari.",
 
   // Hero: de kop is de haak van de advertentie, zodat wie klikt meteen herkent waar hij is.
   kop: { voor: "Heb je nog", accent: "budget\u00A0over", na: "voor 2026?" },
@@ -35,7 +35,7 @@ export const EJ: HubTekst = {
 
   // Onder de video, boven de knop: de eindejaarsprijs (Alex 24/12) en de start in januari.
   onderVideo: [
-    `Eindejaarsprijs: opstart vanaf ${EJ_PRIJS.opstart}, licentie vanaf ${EJ_PRIJS.licentie} per maand.`,
+    `Eindejaarsprijs: opstart vanaf ${EJ_PRIJS.opstart}, geldig tot ${EJ_PRIJS.tot}.`,
     "Wil je in januari al starten?",
   ],
 
@@ -58,7 +58,7 @@ export const EJ: HubTekst = {
     lijst: [
       {
         vraag: "Wat is de investering?",
-        antwoord: `Een eenmalige opstart vanaf ${EJ_PRIJS.opstart} en een licentie vanaf ${EJ_PRIJS.licentie} per maand, met een jaarcontract. De prijs hangt af van het aantal gebruikers. Het eerste gesprek is gratis.`,
+        antwoord: `Een eenmalige opstart vanaf ${EJ_PRIJS.opstart}, de eindejaarsprijs, geldig tot ${EJ_PRIJS.tot}. Daarna betaal je een licentie per maand, met een jaarcontract. Wat die kost, hangt af van het aantal gebruikers: dat overlopen we samen in het gesprek. Je krijgt een gratis analyse door onze experts.`,
       },
       {
         vraag: "Wat krijg ik precies?",
