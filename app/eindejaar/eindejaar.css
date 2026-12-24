@@ -13,10 +13,11 @@
   --kit-rand: #DFD9D4;
   --kit-zalm-20: #F1EBE6;
   --kit-zalm-35: #EBE5E0;
-  /* Accent van de pagina (kopwoord, onderstreping, knop bij hover, vraagteller). Thema A = bordeaux + zalm. */
-  --ej-accent: #73242F;
-  --ej-accent-licht: #EFB6A0;
-  --ej-accent-rgb: 115, 36, 47;
+  /* Accent van de pagina (kopwoord, onderstreping, knop bij hover, vraagteller): grijsgroen + geelgroen,
+     de kleur van de kubus (Alex koos 'groen', 24/12; A bordeaux en C donkerblauw vielen af). */
+  --ej-accent: #44573F;
+  --ej-accent-licht: #BFD730;
+  --ej-accent-rgb: 68, 87, 63;
   background: var(--finit-off-white);
 }
 
