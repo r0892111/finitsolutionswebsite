@@ -58,7 +58,7 @@ export const EJ: HubTekst = {
     lijst: [
       {
         vraag: "Wat is de investering?",
-        antwoord: `Een eenmalige opstart vanaf ${EJ_PRIJS.opstart} en een licentie vanaf ${EJ_PRIJS.licentie} per maand, met een jaarcontract. De prijs hangt af van het aantal gebruikers. In de licentie zit €5 per gebruiker per maand aan AI-gebruik. Gebruik je meer, dan betaal je enkel wat het ons kost. Het eerste gesprek is gratis.`,
+        antwoord: `Een eenmalige opstart vanaf ${EJ_PRIJS.opstart} en een licentie vanaf ${EJ_PRIJS.licentie} per maand, met een jaarcontract. De prijs hangt af van het aantal gebruikers. Het eerste gesprek is gratis.`,
       },
       {
         vraag: "Wat krijg ik precies?",
