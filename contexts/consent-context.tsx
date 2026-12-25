@@ -9,7 +9,7 @@ import {
   applyConsentMode,
   pushDataLayerEvent,
 } from '@/lib/consent';
-import { leesHerkomst, META_ADS } from '@/lib/herkomst';
+import { GOOGLE_ADS, GOOGLE_KLIK_IDS, leesHerkomst, META_ADS } from '@/lib/herkomst';
 
 interface ConsentContextType {
   choices: ConsentChoices;
@@ -35,8 +35,9 @@ const BANNER_DELAY_MS = 10_000;
 function viaAdvertentie(): boolean {
   try {
     const q = new URLSearchParams(window.location.search);
-    if (q.has('fbclid') || q.has('gclid')) return true;
-    return leesHerkomst().bron === META_ADS;
+    if (q.has('fbclid') || GOOGLE_KLIK_IDS.some((k) => q.has(k))) return true;
+    const bron = leesHerkomst().bron;
+    return bron === META_ADS || bron === GOOGLE_ADS;
   } catch {
     return false;
   }
@@ -60,6 +61,18 @@ export function ConsentProvider({ children }: ConsentProviderProps) {
   const [bannerDue, setBannerDue] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const showBanner = bannerDue && !hasConsent && !showSettings;
+
+  useEffect(() => {
+    // De herkomst van het bezoek (lib/herkomst.ts) vastleggen bij de eerste pagina, voor elke bezoeker
+    // en op elke pagina: ook wie zijn cookiekeuze al bewaarde of op de homepage landt en pas later een
+    // formulier invult, houdt zo zijn bron (25/12: een aanvraag na een zoekklik stond onder "Website").
+    // Enkel in het tabblad (sessionStorage), geen cookie. Meten mag nooit iets breken.
+    try {
+      leesHerkomst();
+    } catch {
+      /* geen herkomst: het formulier leest ze dan zelf bij het versturen */
+    }
+  }, []);
 
   useEffect(() => {
     // Nothing tracking-related is in layout.tsx. A stored choice is applied

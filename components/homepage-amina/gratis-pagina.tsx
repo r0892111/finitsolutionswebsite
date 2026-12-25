@@ -29,6 +29,7 @@ import { ResourceSectie } from "@/components/hub/resource-sectie";
 import { HubTekstContext } from "@/components/hub/taal";
 import { VSL } from "@/components/hub/video";
 import { pushEvent } from "@/lib/analytics";
+import { leesHerkomst } from "@/lib/herkomst";
 import { bewaardeVoornaam, heeftToegang } from "@/lib/hub-toegang";
 import type { Taal } from "./copy";
 import { COPY, GRATIS, Kop, TEKST, Voet, vast } from "./kader";
@@ -52,7 +53,14 @@ export function GratisPagina({ taal }: { taal: Taal }) {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    setHerkomst({ bron: schoon(p.get("bron"), 40) || "direct", reel: schoon(p.get("reel"), 12).toUpperCase() });
+    // Zonder ?bron= in deze link: het kanaal van het bezoek (lib/herkomst.ts), bv. google of google-ads.
+    let kanaal = "direct";
+    try {
+      kanaal = leesHerkomst().bron;
+    } catch {
+      /* geen herkomst: dan "direct" */
+    }
+    setHerkomst({ bron: schoon(p.get("bron"), 40) || kanaal, reel: schoon(p.get("reel"), 12).toUpperCase() });
     const toegang = heeftToegang();
     setOpen(toegang);
     if (toegang) setVoornaam(bewaardeVoornaam());
