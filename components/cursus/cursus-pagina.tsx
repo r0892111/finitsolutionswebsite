@@ -26,6 +26,7 @@ import { TwijfelsLijst } from "@/components/hub/twijfels-lijst";
 import { VslSpeler } from "@/components/hub/vsl-speler";
 import { meldPad } from "@/lib/formulier-pad";
 import { pushEvent } from "@/lib/analytics";
+import { leesHerkomst } from "@/lib/herkomst";
 import { CURSUS } from "./copy";
 import { CursusFormulier } from "./cursus-formulier";
 import { CURSUS_VSL } from "./video";
@@ -66,7 +67,17 @@ export function CursusPagina() {
     } catch {
       /* geen opslag: dan geldt gewoon de link */
     }
-    const h = { bron: eerste?.bron || uitUrl.bron || "direct", reel: eerste?.reel || uitUrl.reel };
+    // Zegt de link van deze pagina niets, dan geldt het kanaal van het bezoek (lib/herkomst.ts): de vorige
+    // site (google = gewoon zoeken) of een advertentie (meta-ads, google-ads). Een advertentie gaat altijd voor.
+    let kanaal = "direct";
+    try {
+      kanaal = leesHerkomst().bron;
+    } catch {
+      /* geen herkomst: dan wat de link zegt */
+    }
+    const advertentie = kanaal === "meta-ads" || kanaal === "google-ads";
+    const eigen = eerste?.bron || uitUrl.bron;
+    const h = { bron: advertentie ? kanaal : eigen || kanaal || "direct", reel: eerste?.reel || uitUrl.reel };
     setHerkomst(h);
     pushEvent("cursus_view", { bron: h.bron, ...(h.reel ? { reel: h.reel } : {}) });
   }, []);

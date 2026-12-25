@@ -26,7 +26,7 @@ import type { Context } from "@netlify/functions";
 import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 import { CURSUS_GROEP, domein, websiteOk } from "../../lib/cursus-aanvraag";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { eersteStap, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
+import { eersteStap, GOOGLE_ADS_LABEL, GOOGLE_LABEL, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { eigenPagina } from "../../lib/eigen-pagina";
@@ -40,6 +40,9 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 const KANALEN: Record<string, string> = {
   // Wie via een advertentie op de hub kwam en daarna de cursus aanvraagt (lib/herkomst.ts).
   "meta-ads": META_ADS_LABEL,
+  // Gewoon zoeken en een advertentie bij Google apart (25/12, lib/tuesday.ts).
+  "google-ads": GOOGLE_ADS_LABEL,
+  google: GOOGLE_LABEL,
   tiktok: "TikTok",
   instagram: "Instagram",
   ig: "Instagram",

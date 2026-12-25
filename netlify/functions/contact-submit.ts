@@ -60,7 +60,7 @@ import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 import { websiteOk } from "../../lib/cursus-aanvraag";
 import { eigenPagina } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
-import { eersteStap, kanaalLabel, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
+import { eersteStap, kanaalLabel, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
 import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
@@ -275,7 +275,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const values: Record<string, string | number> = {
       status: "New lead 0%",
       ...eersteStap(),
-      bron: kanaalLabel(hub.kanaal),
+      // Het kanaal van het bezoek (lib/herkomst.ts); een pagina die nog openstond van voor 2/12 stuurt enkel `hub.kanaal`.
+      bron: kanaalLabel(herkomst?.bron || hub.kanaal),
       vsl_procent: hub.vslProcent,
       contact_name: naam,
       phone: telefoon,
@@ -298,15 +299,16 @@ export default async (req: Request, context: Context): Promise<Response> => {
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
   } else if (!vanHub) {
     // Popup en vraagformulier: sinds Luka het bord Content op 25/11 weghaalde, ook naar Socials,
-    // groep "Ads en content" (vast id), met bron Website. De popup heeft geen bericht.
-    // Kwam de bezoeker via een advertentie op Meta binnen (en klikte hij daarna door naar een
-    // ander formulier dan dat van de hub), dan blijft dat de bron.
+    // groep "Ads en content" (vast id). De popup heeft geen bericht.
+    // De bron is het kanaal waarlangs de bezoeker binnenkwam (lib/herkomst.ts), zoals op de hub
+    // (25/12: vroeger altijd "Website", behalve bij een advertentie op Meta, waardoor een aanvraag
+    // na een zoekklik of een Google-advertentie niet te herkennen was). Zonder kanaal: "Website".
     const mailDomein = email.split("@")[1]?.toLowerCase() ?? "";
     const naamItem = domein(bedrijfswebsite) || (mailDomein && !GRATIS_MAIL.has(mailDomein) ? mailDomein : "") || naam;
     const values: Record<string, string | number> = {
       status: "New lead 0%",
       ...eersteStap(),
-      bron: herkomst?.bron === "meta-ads" ? META_ADS_LABEL : "Website",
+      bron: kanaalLabel(herkomst?.bron ?? ""),
       contact_name: naam,
       email,
       message: bericht || "Wil een kennismaking plannen (popup op de website).",

@@ -9,15 +9,25 @@
  *    samen met utm_medium = paid/cpc/paid_social/…, of utm_source=meta-ads, of ?bron=meta-ads.
  *    Ook ?bron=meta: zo staat de link in de advertenties die sinds 2/12 lopen
  *    (finitsolutions.be/hub/?bron=meta), en onze gewone posts gebruiken die waarde nooit.
- * 2. ?bron= van onze eigen links (instagram, tiktok, …), dan utm_source.
- * 3. De vorige site (Instagram, Facebook, LinkedIn, …).
- * 4. "meta" bij een fbclid zonder iets anders: de klik kwam uit een app van Meta, maar een fbclid
+ * 2. "google-ads": een betaalde advertentie bij Google (25/12, apart van gewoon zoeken: Alex telt
+ *    de aanvragen uit Google Ads niet mee voor zijn doel). Zeker via een klik-id van Google Ads in
+ *    de link (gclid, gbraid, wbraid: Google hangt die enkel aan een klik op een advertentie), via
+ *    utm_source=google (of bing) samen met utm_medium = cpc/ppc/paid/…, of via
+ *    utm_source=google-ads of ?bron=google-ads. Dezelfde regels als Tuesday (finit-crm, `channelOf`).
+ * 3. ?bron= van onze eigen links (instagram, tiktok, …), dan utm_source.
+ * 4. De vorige site (Instagram, Facebook, LinkedIn, Google, …). "google" is dus gewoon zoeken:
+ *    iemand die op een gewoon zoekresultaat klikte. Enkel de zoekpagina zelf (google.be, www.google.com,
+ *    de zoek-app op Android): een klik vanuit Gmail of Google Docs is geen zoekklik.
+ * 5. "meta" bij een fbclid zonder iets anders: de klik kwam uit een app van Meta, maar een fbclid
  *    hangt ook aan gewone (organische) links, dus dat is geen bewijs van een advertentie.
- *    "google" bij een gclid. Anders "direct".
+ *    Anders "direct".
  *
  * De eerste herkomst van het bezoek blijft gelden. Twee uitzonderingen: wie eerst rechtstreeks
  * binnenkwam en daarna via een link met een bron, krijgt die bron; en een klik op een advertentie
- * gaat voor op een eerdere gewone bron.
+ * (Meta of Google) gaat voor op een eerdere gewone bron. Tussen twee advertenties blijft de eerste.
+ *
+ * `leesHerkomst` loopt bij het openen van elke pagina voor elke bezoeker (contexts/consent-context.tsx),
+ * zodat ook wie op de homepage landt en pas later een formulier invult zijn bron houdt.
  *
  * Bewaard in sessionStorage (`finit_hub_herkomst`, de sleutel die de hub al gebruikte): weg zodra
  * het tabblad sluit. Geen cookie, geen localStorage. Alleen in de browser gebruiken: in een
@@ -28,11 +38,11 @@
 import { zonderKlikIds } from "./eigen-pagina";
 
 export interface Herkomst {
-  /** Het kanaal als korte slug: meta-ads, instagram, meta, google, direct, … */
+  /** Het kanaal als korte slug: meta-ads, google-ads, instagram, meta, google, direct, … */
   bron: string;
   /** De code van de post (R012, C03), of leeg. */
   reel: string;
-  /** De eerste URL van dit bezoek, met de utm's (utm_campaign, utm_content, …) maar zonder fbclid en gclid. */
+  /** De eerste URL van dit bezoek, met de utm's (utm_campaign, utm_content, …) maar zonder klik-id's (fbclid, gclid, …). */
   landing: string;
   utm_source: string;
   utm_medium: string;
@@ -43,6 +53,10 @@ export interface Herkomst {
 
 /** De slug voor een betaalde advertentie op Facebook of Instagram. */
 export const META_ADS = "meta-ads";
+/** De slug voor een betaalde advertentie bij Google (Google Ads), apart van gewoon zoeken ("google"). */
+export const GOOGLE_ADS = "google-ads";
+/** De klik-id's die Google Ads zelf aan de link van een advertentie hangt (gbraid en wbraid: iPhone, zonder cookie). */
+export const GOOGLE_KLIK_IDS = ["gclid", "gbraid", "wbraid"] as const;
 
 const OPSLAG = "finit_hub_herkomst";
 
@@ -51,7 +65,11 @@ const META_BRONNEN = new Set(["meta", "facebook", "fb", "instagram", "ig", "mess
 /** utm_source (of ?bron=) die op zichzelf al "advertentie op Meta" zegt. */
 const META_ADS_BRONNEN = new Set([META_ADS, "meta_ads", "metaads", "fb-ads", "fb_ads", "facebook-ads", "facebook_ads", "ig-ads", "ig_ads", "instagram-ads", "instagram_ads"]);
 /** utm_medium van betaald verkeer. */
-const BETAALD = /^(paid|paid[-_]?social|cpc|ppc|cpm|ads?)$/;
+const BETAALD = /^(paid|paid[-_]?social|paid[-_]?search|cpc|ppc|cpm|sea|ads?|advertentie)$/;
+/** utm_source (of ?bron=) die op zichzelf al "advertentie bij Google" zegt. */
+const GOOGLE_ADS_BRONNEN = new Set([GOOGLE_ADS, "google_ads", "googleads", "adwords", "google-adwords", "google_adwords"]);
+/** utm_source (of ?bron=) van een zoekmachine: samen met een betaald utm_medium is dat een zoekadvertentie. */
+const ZOEK_BRONNEN = new Set(["google", "bing"]);
 
 /** De vorige site naar ons kanaal. */
 const VERWIJZERS: Array<[RegExp, string]> = [
@@ -60,7 +78,7 @@ const VERWIJZERS: Array<[RegExp, string]> = [
   [/(^|\.)(linkedin\.com|lnkd\.in)$/, "linkedin"],
   [/(^|\.)tiktok\.com$/, "tiktok"],
   [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube"],
-  [/(^|\.)google\.[a-z.]+$/, "google"],
+  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$|^com\.google\.android\.googlequicksearchbox$/, "google"],
   [/(^|\.)(x\.com|twitter\.com|t\.co)$/, "x"],
   [/(^|\.)threads\.(net|com)$/, "threads"],
 ];
@@ -81,8 +99,14 @@ export function kanaalUit(l: { bron?: string | null; utmSource?: string | null; 
   const source = slug(l.utmSource, 40);
   const medium = slug(l.utmMedium, 40);
   if (bron === "meta" || META_ADS_BRONNEN.has(bron) || META_ADS_BRONNEN.has(source) || (META_BRONNEN.has(source) && BETAALD.test(medium))) return META_ADS;
-  return bron || source || l.verwijzer || (l.fbclid ? "meta" : "") || (l.gclid ? "google" : "") || "direct";
+  // Google Ads: een klik-id van Google is het bewijs (ook zonder utm's: automatisch taggen), anders wat de link zelf zegt.
+  const zoek = ZOEK_BRONNEN.has(source) || ZOEK_BRONNEN.has(bron);
+  if (l.gclid || GOOGLE_ADS_BRONNEN.has(bron) || GOOGLE_ADS_BRONNEN.has(source) || (zoek && BETAALD.test(medium))) return GOOGLE_ADS;
+  return bron || source || l.verwijzer || (l.fbclid ? "meta" : "") || "direct";
 }
+
+/** Een betaalde advertentie (Meta of Google): die gaat voor op een eerdere gewone bron. */
+const isAdvertentie = (bron: string) => bron === META_ADS || bron === GOOGLE_ADS;
 
 /** Maakt een herkomst (uit de link of uit de opslag) netjes en kort. */
 function opgekuist(r: Record<string, unknown>): Herkomst {
@@ -118,7 +142,7 @@ function uitDezeLink(): Herkomst {
       utmMedium: p.get("utm_medium"),
       verwijzer: uitVerwijzer(),
       fbclid: !!p.get("fbclid"),
-      gclid: !!p.get("gclid"),
+      gclid: GOOGLE_KLIK_IDS.some((k) => !!p.get(k)),
     }),
     reel: p.get("reel"),
     landing: zonderKlikIds(window.location.href),
@@ -147,7 +171,7 @@ let geheugen: Herkomst | null = null;
 export function leesHerkomst(): Herkomst {
   const nu = uitDezeLink();
   let eerste = geheugen ?? uitOpslag();
-  if (!eerste || (eerste.bron === "direct" && nu.bron !== "direct") || (nu.bron === META_ADS && eerste.bron !== META_ADS)) {
+  if (!eerste || (eerste.bron === "direct" && nu.bron !== "direct") || (isAdvertentie(nu.bron) && !isAdvertentie(eerste.bron))) {
     eerste = nu;
     try {
       sessionStorage.setItem(OPSLAG, JSON.stringify(nu));
