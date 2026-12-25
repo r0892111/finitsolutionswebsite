@@ -37,8 +37,25 @@ export const META_ADS_LABEL = "Meta-ads";
  */
 export const GOOGLE_LABEL = "Google";
 export const GOOGLE_ADS_LABEL = "Google Ads";
-/** De labels die jonger zijn dan de keuzelijst: weigert Tuesday er een, dan wordt het "Other". */
-const KWETSBARE_BRONNEN = new Set([META_ADS_LABEL, GOOGLE_LABEL, GOOGLE_ADS_LABEL]);
+/**
+ * De labels die jonger zijn dan de keuzelijst, met hun kanaal: weigert Tuesday er een, dan wordt het "Other"
+ * en komt het kanaal als ?bron= in de link (kolom Page), waar Tuesday het uit leest. Zo blijft een aanvraag
+ * uit Google Ads met enkel een gclid (dat we uit de link halen) ook dan herkenbaar.
+ */
+const KWETSBARE_BRONNEN: Record<string, string> = { [META_ADS_LABEL]: "meta-ads", [GOOGLE_LABEL]: "google", [GOOGLE_ADS_LABEL]: "google-ads" };
+
+/** Dezelfde link met ?bron=<kanaal>, als de link zelf nog geen bron noemt. Een ongeldige link komt ongewijzigd terug. */
+function metBron(link: unknown, kanaal: string): unknown {
+  if (typeof link !== "string") return link;
+  try {
+    const u = new URL(link);
+    if (u.searchParams.has("bron")) return link;
+    u.searchParams.set("bron", kanaal);
+    return u.href.slice(0, 500);
+  } catch {
+    return link;
+  }
+}
 
 // ?bron= uit de link naar het label van de keuzelijst "Source" op Socials.
 const KANALEN: Record<string, string> = {
@@ -94,7 +111,7 @@ export function eersteStap(nu: Date = new Date(), ownerId: number | null = NIEUW
 
 /**
  * Hetzelfde item zonder wat Tuesday kan weigeren als een keuzelijst of kolom verandert: de bron
- * "Meta-ads", "Google" of "Google Ads" wordt "Other", de eerste stap (Next step, Next step date) valt weg en de Owner valt weg.
+ * "Meta-ads", "Google" of "Google Ads" wordt "Other" (met het kanaal als ?bron= in de link), de eerste stap (Next step, Next step date) valt weg en de Owner valt weg.
  * `fout` is de melding van Tuesday: noemt ze één of twee van die kolommen, dan blijft de rest staan.
  * Noemt ze er geen (of alle drie), dan gaat alles weg. Null als er niets te schrappen is.
  */
@@ -107,17 +124,21 @@ export function zonderKwetsbareLabels(body: unknown, fout = ""): unknown {
   const overOwner = /"Owner\\?"/i.test(fout);
   // Geen enkele kolom herkend in de melding: dan weten we niet welke, en gaat alles weg.
   const alles = !overStap && !overBron && !overOwner;
-  const metaAds = typeof b.values.bron === "string" && KWETSBARE_BRONNEN.has(b.values.bron) && (alles || overBron);
+  const kanaal = typeof b.values.bron === "string" ? KWETSBARE_BRONNEN[b.values.bron] : undefined;
+  const bronWeg = !!kanaal && (alles || overBron);
   const stap = ("next_step" in b.values || "next_step_date" in b.values) && (alles || overStap);
   const owner = "owner" in b.values && (alles || overOwner);
-  if (!metaAds && !stap && !owner) return null;
+  if (!bronWeg && !stap && !owner) return null;
   const values: Record<string, unknown> = { ...b.values };
   if (owner) delete values.owner;
   if (stap) {
     delete values.next_step;
     delete values.next_step_date;
   }
-  if (metaAds) values.bron = "Other";
+  if (bronWeg && kanaal) {
+    values.bron = "Other";
+    if ("pagina" in values) values.pagina = metBron(values.pagina, kanaal);
+  }
   return { ...b, values };
 }
 
@@ -152,7 +173,7 @@ export async function naarTuesdayMetId(
     });
   try {
     let res = await stuur(body);
-    // Geweigerd (400): wellicht bestaat het label "Meta-ads" (Source) of "Day 0" (Next step) niet
+    // Geweigerd (400): wellicht bestaat het label "Meta-ads", "Google" of "Google Ads" (Source) of "Day 0" (Next step) niet
     // (meer) in de keuzelijst, of is de kolom Owner weg. Eén keer opnieuw zonder, binnen dezelfde
     // tijdslimiet: een lead mag daar niet op stranden.
     const fout = res.status === 400 ? await res.text().catch(() => "") : "";

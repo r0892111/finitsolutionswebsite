@@ -12,11 +12,12 @@
  * 2. "google-ads": een betaalde advertentie bij Google (25/12, apart van gewoon zoeken: Alex telt
  *    de aanvragen uit Google Ads niet mee voor zijn doel). Zeker via een klik-id van Google Ads in
  *    de link (gclid, gbraid, wbraid: Google hangt die enkel aan een klik op een advertentie), via
- *    utm_source=google (of bing, …) samen met utm_medium = cpc/ppc/paid/…, of via
- *    utm_source=google-ads of ?bron=google-ads.
+ *    utm_source=google (of bing) samen met utm_medium = cpc/ppc/paid/…, of via
+ *    utm_source=google-ads of ?bron=google-ads. Dezelfde regels als Tuesday (finit-crm, `channelOf`).
  * 3. ?bron= van onze eigen links (instagram, tiktok, …), dan utm_source.
  * 4. De vorige site (Instagram, Facebook, LinkedIn, Google, …). "google" is dus gewoon zoeken:
- *    iemand die op een gewoon zoekresultaat klikte.
+ *    iemand die op een gewoon zoekresultaat klikte. Enkel de zoekpagina zelf (google.be, www.google.com,
+ *    de zoek-app op Android): een klik vanuit Gmail of Google Docs is geen zoekklik.
  * 5. "meta" bij een fbclid zonder iets anders: de klik kwam uit een app van Meta, maar een fbclid
  *    hangt ook aan gewone (organische) links, dus dat is geen bewijs van een advertentie.
  *    Anders "direct".
@@ -64,11 +65,11 @@ const META_BRONNEN = new Set(["meta", "facebook", "fb", "instagram", "ig", "mess
 /** utm_source (of ?bron=) die op zichzelf al "advertentie op Meta" zegt. */
 const META_ADS_BRONNEN = new Set([META_ADS, "meta_ads", "metaads", "fb-ads", "fb_ads", "facebook-ads", "facebook_ads", "ig-ads", "ig_ads", "instagram-ads", "instagram_ads"]);
 /** utm_medium van betaald verkeer. */
-const BETAALD = /^(paid|paid[-_]?social|paid[-_]?search|cpc|ppc|cpm|sea|ads?)$/;
+const BETAALD = /^(paid|paid[-_]?social|paid[-_]?search|cpc|ppc|cpm|sea|ads?|advertentie)$/;
 /** utm_source (of ?bron=) die op zichzelf al "advertentie bij Google" zegt. */
 const GOOGLE_ADS_BRONNEN = new Set([GOOGLE_ADS, "google_ads", "googleads", "adwords", "google-adwords", "google_adwords"]);
-/** utm_source van een zoekmachine: samen met een betaald utm_medium is dat een zoekadvertentie. */
-const ZOEK_BRONNEN = new Set(["google", "bing", "youtube", "search", "gdn", "display"]);
+/** utm_source (of ?bron=) van een zoekmachine: samen met een betaald utm_medium is dat een zoekadvertentie. */
+const ZOEK_BRONNEN = new Set(["google", "bing"]);
 
 /** De vorige site naar ons kanaal. */
 const VERWIJZERS: Array<[RegExp, string]> = [
@@ -77,7 +78,7 @@ const VERWIJZERS: Array<[RegExp, string]> = [
   [/(^|\.)(linkedin\.com|lnkd\.in)$/, "linkedin"],
   [/(^|\.)tiktok\.com$/, "tiktok"],
   [/(^|\.)(youtube\.com|youtu\.be)$/, "youtube"],
-  [/(^|\.)google\.[a-z.]+$/, "google"],
+  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$|^com\.google\.android\.googlequicksearchbox$/, "google"],
   [/(^|\.)(x\.com|twitter\.com|t\.co)$/, "x"],
   [/(^|\.)threads\.(net|com)$/, "threads"],
 ];
@@ -99,7 +100,8 @@ export function kanaalUit(l: { bron?: string | null; utmSource?: string | null; 
   const medium = slug(l.utmMedium, 40);
   if (bron === "meta" || META_ADS_BRONNEN.has(bron) || META_ADS_BRONNEN.has(source) || (META_BRONNEN.has(source) && BETAALD.test(medium))) return META_ADS;
   // Google Ads: een klik-id van Google is het bewijs (ook zonder utm's: automatisch taggen), anders wat de link zelf zegt.
-  if (l.gclid || GOOGLE_ADS_BRONNEN.has(bron) || GOOGLE_ADS_BRONNEN.has(source) || (ZOEK_BRONNEN.has(source) && BETAALD.test(medium))) return GOOGLE_ADS;
+  const zoek = ZOEK_BRONNEN.has(source) || ZOEK_BRONNEN.has(bron);
+  if (l.gclid || GOOGLE_ADS_BRONNEN.has(bron) || GOOGLE_ADS_BRONNEN.has(source) || (zoek && BETAALD.test(medium))) return GOOGLE_ADS;
   return bron || source || l.verwijzer || (l.fbclid ? "meta" : "") || "direct";
 }
 

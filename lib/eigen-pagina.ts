@@ -8,8 +8,8 @@
 // opent iets op zijn eigen computer.
 const EIGEN_HOST = /^((www\.)?finitsolutions\.be|([a-z0-9-]+--)?zesty-caramel-102bbb\.netlify\.app)$/;
 
-/** De klik-id's van Meta en Google: lang, per bezoeker uniek, en ze zeggen niets over de advertentie. */
-const KLIK_IDS = ["fbclid", "gclid", "gbraid", "wbraid"];
+/** De klik-id's van Meta, Google en andere advertentienetwerken: lang, per bezoeker uniek, en ze zeggen niets over de advertentie. */
+const KLIK_IDS = ["fbclid", "gclid", "gbraid", "wbraid", "dclid", "msclkid", "ttclid", "twclid", "li_fat_id"];
 
 /** Dezelfde link zonder klik-id's. Een ongeldige link komt ongewijzigd terug. */
 export function zonderKlikIds(href: string): string {

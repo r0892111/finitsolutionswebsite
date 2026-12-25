@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { SlotFormulier } from "@/components/hub/slot-formulier";
 import { HUB } from "@/components/hub/copy";
 import { bijBezoek, heeftToegang } from "@/lib/hub-toegang";
+import { leesHerkomst } from "@/lib/herkomst";
 
 function schoon(v: string | null, max: number): string {
   return (v ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, max);
@@ -29,7 +30,15 @@ export function PromptSlot({ reel, children }: { reel: string; children: React.R
     const toegang = heeftToegang();
     setOpen(toegang);
     if (toegang) void bijBezoek();
-    setBron(schoon(new URLSearchParams(window.location.search).get("bron"), 40) || "prompts");
+    // Zonder ?bron= in de link: het kanaal van het bezoek (lib/herkomst.ts), bv. google na een zoekklik.
+    // Wie rechtstreeks kwam, blijft "prompts" zoals voorheen.
+    let kanaal = "direct";
+    try {
+      kanaal = leesHerkomst().bron;
+    } catch {
+      /* geen herkomst: dan "prompts" */
+    }
+    setBron(schoon(new URLSearchParams(window.location.search).get("bron"), 40) || (kanaal !== "direct" ? kanaal : "prompts"));
   }, []);
 
   if (open === null) return <div className="min-h-[24rem]" aria-hidden="true" />;

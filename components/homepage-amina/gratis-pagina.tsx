@@ -60,7 +60,9 @@ export function GratisPagina({ taal }: { taal: Taal }) {
     } catch {
       /* geen herkomst: dan "direct" */
     }
-    setHerkomst({ bron: schoon(p.get("bron"), 40) || kanaal, reel: schoon(p.get("reel"), 12).toUpperCase() });
+    // Een advertentie (Meta of Google) gaat voor op wat de link van deze pagina zegt, zoals overal.
+    const advertentie = kanaal === "meta-ads" || kanaal === "google-ads";
+    setHerkomst({ bron: advertentie ? kanaal : schoon(p.get("bron"), 40) || kanaal, reel: schoon(p.get("reel"), 12).toUpperCase() });
     const toegang = heeftToegang();
     setOpen(toegang);
     if (toegang) setVoornaam(bewaardeVoornaam());
