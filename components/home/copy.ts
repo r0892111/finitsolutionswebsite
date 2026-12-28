@@ -531,7 +531,6 @@ export const FOOTER = {
     { nummer: "+32 495 70 23 14", link: "tel:+32495702314" },
   ],
   links: [
-    { label: "Vacatures", href: "/vacatures" },
     { label: "Privacybeleid", href: "/privacy" },
     { label: "Cookieverklaring", href: "/cookieverklaring" },
     { label: "Disclaimer", href: "/disclaimer" },
