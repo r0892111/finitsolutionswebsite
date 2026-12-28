@@ -326,10 +326,7 @@ export function HubPagina({ start, taal = "nl" }: { start?: "resources"; taal?: 
 
       <footer className="border-t border-[#E3E7EF] px-4 py-[var(--hub-r4)] text-center text-[0.875rem] text-[#6C7590] sm:px-8">
         Finit Solutions · <a href={T.taal.home} className="hp-link">finitsolutions.be</a> ·{" "}
-        <a href="/privacy/" className="hp-link">{T.footer.privacy}</a> ·{" "}
-        <a href={`/vacatures/${zoek}&via=hub`} className="hp-link">
-          {T.footer.vacatures}
-        </a>
+        <a href="/privacy/" className="hp-link">{T.footer.privacy}</a>
       </footer>
     </main>
     </HubTekstContext.Provider>

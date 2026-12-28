@@ -281,10 +281,7 @@ export function EindejaarPagina() {
 
       <footer className="border-t border-[#DFD9D4] px-4 py-[var(--hub-r4)] text-center text-[0.875rem] text-[#736C67] sm:px-8">
         Finit Solutions · <a href={T.taal.home} className="hp-link">finitsolutions.be</a> ·{" "}
-        <a href="/privacy/" className="hp-link">{T.footer.privacy}</a> ·{" "}
-        <a href={`/vacatures/${zoek}&via=eindejaar`} className="hp-link">
-          {T.footer.vacatures}
-        </a>
+        <a href="/privacy/" className="hp-link">{T.footer.privacy}</a>
       </footer>
     </main>
     </HubTekstContext.Provider>

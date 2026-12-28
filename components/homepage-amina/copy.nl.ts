@@ -385,7 +385,6 @@ export const NL: Copy = {
   footer: {
     video: "Bekijk de video",
     links: [
-      { label: "Vacatures", href: "/vacatures/" },
       { label: "Contact", href: "/contact/" },
       { label: "Privacybeleid", href: "/privacy/" },
       { label: "Cookieverklaring", href: "/cookieverklaring/" },
