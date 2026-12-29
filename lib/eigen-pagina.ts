@@ -60,8 +60,9 @@ export function utmVelden(v: unknown): Array<[string, string]> {
  * op /eindejaar/ landde en daarna op de homepage aanvroeg, kwam zonder utm's in Tuesday: de link was die van het
  * formulier (https://finitsolutions.be/#startgesprek), de utm's stonden enkel in de mail.
  *
- * Heeft het bezoek utm's, dan gelden die en enkel die (een utm die de link zelf nog droeg, valt weg), zodat
- * Tuesday en de mail altijd dezelfde advertentie noemen. Zonder utm's in het bezoek blijft de link zoals hij is.
+ * Enkel aanvullen, nooit vervangen: een link die zelf al een utm draagt (de eerste link van de hub, of wie
+ * rechtstreeks via de advertentie op deze pagina landde) blijft letter voor letter wat hij was, zodat de naam
+ * van de advertentie exact die van Meta blijft. Zonder utm's in het bezoek blijft de link ook zoals hij is.
  * De rest van de link (het pad, ?bron=, #startgesprek) verandert niet. Past het niet meer in 500 tekens of is
  * de link niet te lezen, dan komt hij ongewijzigd terug: een aanvraag mag hier nooit op stuklopen.
  */
@@ -69,7 +70,7 @@ export function metUtms(link: string, utm: Array<[string, string]>): string {
   if (!link || !utm.length) return link;
   try {
     const u = new URL(link);
-    for (const k of UTM_VELDEN) u.searchParams.delete(k);
+    if (UTM_VELDEN.some((k) => u.searchParams.has(k))) return link;
     for (const [k, w] of utm) if ((UTM_VELDEN as readonly string[]).includes(k) && w) u.searchParams.set(k, w);
     return u.href.length <= 500 ? u.href : link;
   } catch {

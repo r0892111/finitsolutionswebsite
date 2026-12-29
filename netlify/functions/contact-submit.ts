@@ -293,7 +293,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const tijdRegel = hub.meesteTijd.length ? `Meeste tijd gaat naar: ${hub.meesteTijd.join("; ")}` : "";
     const bij = hub.eerst ? [hub.eerst] : [grootteRegel, tijdRegel].filter(Boolean);
     if (bij.length) values.message = bij.join("\n");
-    // De eerste link van het bezoek; draagt hij de utm's niet zelf (oude pagina, ander tabblad), dan komen ze uit de herkomst.
+    // De eerste link van het bezoek. Draagt hij zelf utm's, dan blijft hij onaangeroerd; anders komen ze uit de herkomst.
     if (hub.pagina) values.pagina = metUtms(hub.pagina, herkomst?.utm ?? []);
     bronLabel = String(values.bron);
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");

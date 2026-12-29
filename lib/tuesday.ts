@@ -44,14 +44,15 @@ export const GOOGLE_ADS_LABEL = "Google Ads";
  */
 const KWETSBARE_BRONNEN: Record<string, string> = { [META_ADS_LABEL]: "meta-ads", [GOOGLE_LABEL]: "google", [GOOGLE_ADS_LABEL]: "google-ads" };
 
-/** Dezelfde link met ?bron=<kanaal>, als de link zelf nog geen bron noemt. Een ongeldige link komt ongewijzigd terug. */
+/** Dezelfde link met ?bron=<kanaal>, als de link zelf nog geen bron noemt. Een ongeldige of te lange link komt ongewijzigd terug. */
 function metBron(link: unknown, kanaal: string): unknown {
   if (typeof link !== "string") return link;
   try {
     const u = new URL(link);
     if (u.searchParams.has("bron")) return link;
     u.searchParams.set("bron", kanaal);
-    return u.href.slice(0, 500);
+    // Niet afknippen (29/12): een halve waarde ("google" van "google-ads") is een ander kanaal. Te lang = de link zoals hij was.
+    return u.href.length <= 500 ? u.href : link;
   } catch {
     return link;
   }
