@@ -29,7 +29,7 @@ import { markeerFormulier } from "../../lib/vsl-meting-opslag";
 import { eersteStap, GOOGLE_ADS_LABEL, GOOGLE_LABEL, META_ADS_LABEL, naarTuesdayMetId, TUESDAY, tuesdayItemLink } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
 import { mailEnMelding, papiOpAchtergrond } from "../../lib/lead-melding";
-import { eigenPagina } from "../../lib/eigen-pagina";
+import { eigenPagina, metUtms, utmVelden } from "../../lib/eigen-pagina";
 import { aanvraagId, eenRegel, vergeet, wacht } from "../../lib/formulier-wacht";
 import { esc, mailNaarContact } from "../../lib/brevo-mail";
 import { CURSUS } from "../../components/cursus/copy";
@@ -108,7 +108,9 @@ export default async (req: Request, context: Context): Promise<Response> => {
   const ai = keuze(c.ai, "ai");
   const eerst = tekst(c.eerst, 3000);
   const paginaVeld = tekst(c.pagina, 500);
-  const pagina = eigenPagina(paginaVeld) || "https://finitsolutions.be/cursus/";
+  // Met de utm's van het bezoek erin (29/12): Tuesday leest de advertentie uit deze link.
+  const utms = utmVelden(body.herkomst);
+  const pagina = metUtms(eigenPagina(paginaVeld) || "https://finitsolutions.be/cursus/", utms);
   const k = c.kijkbeurt as Record<string, unknown> | null | undefined;
   const kijkbeurt = k && typeof k.id === "string" && typeof k.dag === "string" ? { id: k.id, dag: k.dag } : null;
 

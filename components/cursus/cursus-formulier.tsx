@@ -22,6 +22,7 @@ import { EMAIL_RE, telefoonOk } from "@/lib/contact-velden";
 import { websiteOk } from "@/lib/cursus-aanvraag";
 import { meldPad, padInBeeld, padVeldVerlaten } from "@/lib/formulier-pad";
 import { CONTACT_EMAIL } from "@/lib/finit-links";
+import { herkomstVelden } from "@/lib/herkomst";
 import { kijkProcent, kijkbeurtVoorFormulier } from "@/components/hub/kijkmeting";
 import { vetStukken } from "@/components/hub/copy";
 import { CURSUS } from "./copy";
@@ -182,6 +183,8 @@ export function CursusFormulier({ meta = {}, kopId }: { meta?: Record<string, st
           bedrijfswebsite: gegevens.website.trim(),
           website: honing,
           cursus,
+          // Via welke advertentie de bezoeker binnenkwam (lib/herkomst.ts): de utm's komen in de link voor Tuesday.
+          herkomst: herkomstVelden().herkomst,
           ...bescherming.velden(),
         }),
       });

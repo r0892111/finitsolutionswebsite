@@ -37,3 +37,42 @@ export function eigenPagina(url: string): string {
     return "";
   }
 }
+
+/** De vijf utm-velden, in de volgorde waarin ze in een link staan. */
+export const UTM_VELDEN = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+
+/**
+ * De utm's uit de herkomst van een bezoek (lib/herkomst.ts, uit de browser en dus niet te vertrouwen):
+ * hooguit 100 tekens, op één regel, zonder stuurtekens of tekens die in HTML iets betekenen. Lege velden vallen weg.
+ */
+export function utmVelden(v: unknown): Array<[string, string]> {
+  if (!v || typeof v !== "object") return [];
+  const h = v as Record<string, unknown>;
+  return UTM_VELDEN.map((k): [string, string] => {
+    const w = h[k];
+    return [k, typeof w === "string" ? w.replace(/[\u0000-\u001f\u007f<>"'`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) : ""];
+  }).filter(([, w]) => w);
+}
+
+/**
+ * De link voor de kolom "Page" met de utm's van het bezoek erin (29/12). Tuesday leest de advertentie uit die
+ * link (utm_content = de naam van de ad, utm_term = de set, utm_campaign = de campagne). Wie via een advertentie
+ * op /eindejaar/ landde en daarna op de homepage aanvroeg, kwam zonder utm's in Tuesday: de link was die van het
+ * formulier (https://finitsolutions.be/#startgesprek), de utm's stonden enkel in de mail.
+ *
+ * Heeft het bezoek utm's, dan gelden die en enkel die (een utm die de link zelf nog droeg, valt weg), zodat
+ * Tuesday en de mail altijd dezelfde advertentie noemen. Zonder utm's in het bezoek blijft de link zoals hij is.
+ * De rest van de link (het pad, ?bron=, #startgesprek) verandert niet. Past het niet meer in 500 tekens of is
+ * de link niet te lezen, dan komt hij ongewijzigd terug: een aanvraag mag hier nooit op stuklopen.
+ */
+export function metUtms(link: string, utm: Array<[string, string]>): string {
+  if (!link || !utm.length) return link;
+  try {
+    const u = new URL(link);
+    for (const k of UTM_VELDEN) u.searchParams.delete(k);
+    for (const [k, w] of utm) if ((UTM_VELDEN as readonly string[]).includes(k) && w) u.searchParams.set(k, w);
+    return u.href.length <= 500 ? u.href : link;
+  } catch {
+    return link;
+  }
+}

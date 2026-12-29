@@ -58,7 +58,7 @@ import { createMondayItem, mondayConfigFromEnv } from "../../lib/monday/create-i
 import { EMAIL_RE, telefoonNetjes } from "../../lib/contact-velden";
 // Dezelfde websitecontrole als het cursusformulier.
 import { websiteOk } from "../../lib/cursus-aanvraag";
-import { eigenPagina } from "../../lib/eigen-pagina";
+import { eigenPagina, metUtms, utmVelden } from "../../lib/eigen-pagina";
 import { markeerFormulier } from "../../lib/vsl-meting-opslag";
 import { eersteStap, kanaalLabel, naarTuesdayMetId, TUESDAY, tuesdayItemLink, type TuesdayStatus } from "../../lib/tuesday";
 import { leadMeldingTekst } from "../../lib/telegram-melding";
@@ -188,11 +188,8 @@ interface HerkomstVelden {
 function leesHerkomst(v: unknown): HerkomstVelden | null {
   if (!v || typeof v !== "object") return null;
   const h = v as Record<string, unknown>;
-  // Een utm-veld: hooguit 100 tekens, één regel, zonder stuurtekens of tekens die in HTML iets betekenen.
-  const utm = (["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const)
-    .map((k): [string, string] => [k, eenRegel(pickStr(h[k], 100).replace(/[\u0000-\u001f\u007f<>"'`]/g, ""))])
-    .filter(([, w]) => w);
-  return { bron: slug(h.bron, 40), reel: slug(h.reel, 12).toUpperCase(), utm };
+  // De utm's opgekuist (lib/eigen-pagina.ts): hooguit 100 tekens, één regel, zonder tekens die in HTML iets betekenen.
+  return { bron: slug(h.bron, 40), reel: slug(h.reel, 12).toUpperCase(), utm: utmVelden(h) };
 }
 
 /** "meta-ads · utm_source=meta · utm_campaign=…", voor de mail. */
@@ -226,8 +223,10 @@ export default async (req: Request, context: Context): Promise<Response> => {
   // De volledige adresbalk (met ?bron=…) voor Tuesday; de mail en monday houden `bron`.
   const paginaVeld = pickStr(body.pagina, 500);
   // Alleen een adres op onze eigen site: de kolom "Page" in Tuesday is klikbaar.
-  const pagina = eigenPagina(paginaVeld) || eigenPagina(bron);
   const herkomst = leesHerkomst(body.herkomst);
+  // Met de utm's van het bezoek erin (29/12): Tuesday leest de advertentie uit deze link, en het formulier
+  // stuurt zijn eigen adres (/#startgesprek), niet de link waarop de bezoeker binnenkwam.
+  const pagina = metUtms(eigenPagina(paginaVeld) || eigenPagina(bron), herkomst?.utm ?? []);
 
   if (!naam) return json(400, { error: "missing_naam" });
   // Het hubformulier (/hub/, of met het veld `hub`) vraagt ook een telefoonnummer, verplicht
@@ -294,7 +293,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
     const tijdRegel = hub.meesteTijd.length ? `Meeste tijd gaat naar: ${hub.meesteTijd.join("; ")}` : "";
     const bij = hub.eerst ? [hub.eerst] : [grootteRegel, tijdRegel].filter(Boolean);
     if (bij.length) values.message = bij.join("\n");
-    if (hub.pagina) values.pagina = hub.pagina;
+    // De eerste link van het bezoek; draagt hij de utm's niet zelf (oude pagina, ander tabblad), dan komen ze uit de herkomst.
+    if (hub.pagina) values.pagina = metUtms(hub.pagina, herkomst?.utm ?? []);
     bronLabel = String(values.bron);
     tuesdayBelofte = naarTuesdayMetId(TUESDAY.socials, { name: naamItem, values }, "contact-submit");
   } else if (!vanHub) {
