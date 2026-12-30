@@ -103,15 +103,16 @@ export default function RootLayout({
               "description": SITE_DESCRIPTION,
               "address": {
                 "@type": "PostalAddress",
-                "addressLocality": "Leuven",
-                "addressRegion": "Vlaams-Brabant",
-                "postalCode": "3000",
+                "streetAddress": "Huidevettersstraat 7",
+                "addressLocality": "Mechelen",
+                "addressRegion": "Antwerpen",
+                "postalCode": "2800",
                 "addressCountry": "BE"
               },
               "geo": {
                 "@type": "GeoCoordinates",
-                "latitude": 50.8798,
-                "longitude": 4.7005
+                "latitude": 51.0266,
+                "longitude": 4.4843
               },
               "telephone": ["+32 495 702 314", "+32 468 029 945"],
               "email": "contact@finitsolutions.be",
