@@ -212,13 +212,13 @@ export function Contact() {
                           href="tel:+32468029945" 
                           className="text-primary hover:underline font-medium"
                         >
-                          +32 (0)495 70 23 14
+                          +32 (0)489 85 67 99
                         </a>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground text-sm">Alex:</span>
                         <a 
-                          href="tel:+32495702314" 
+                          href="tel:+32489856799" 
                           className="text-primary hover:underline font-medium"
                         >
                           +32 (0)468 02 99 45

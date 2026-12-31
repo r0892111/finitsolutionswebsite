@@ -60,7 +60,7 @@ export default function DisclaimerPage() {
                   contact@finitsolutions.be
                 </a>
                 <br />
-                Tel.: +32 (0)495 702 314
+                Tel.: +32 (0)489 85 67 99
                 <br />+32 (0)468 029 945
               </p>
               <p>

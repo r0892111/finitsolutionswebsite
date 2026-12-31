@@ -529,7 +529,7 @@ export default function CookieVerklaringPage() {
               <h2 className="text-2xl font-semibold mt-8 mb-4" id="vragen">7. Vragen?</h2>
               <p>Dan kan je ons steeds contacteren via de volgende contactgegevens:</p>
               <p>E-mail: <a href="mailto:contact@finitsolutions.be" className="underline">contact@finitsolutions.be</a></p>
-              <p>Tel.: <a href="tel:+32495702314" className="underline">+32 (0)495 702 314</a></p>
+              <p>Tel.: <a href="tel:+32489856799" className="underline">+32 (0)489 85 67 99</a></p>
               <p>&emsp;&emsp;&ensp;<a href="tel:+32468029945" className="underline">+32 (0)468 029 945</a></p>
 
             </motion.div>

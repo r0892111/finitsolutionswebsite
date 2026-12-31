@@ -114,7 +114,7 @@ export default function RootLayout({
                 "latitude": 51.0266,
                 "longitude": 4.4843
               },
-              "telephone": ["+32 495 702 314", "+32 468 029 945"],
+              "telephone": ["+32 489 85 67 99", "+32 468 029 945"],
               "email": "contact@finitsolutions.be",
               "vatID": "BE1036433716",
               "foundingDate": "2024",
@@ -143,7 +143,7 @@ export default function RootLayout({
               "priceRange": "€€",
               "contactPoint": {
                 "@type": "ContactPoint",
-                "telephone": "+32 495 702 314",
+                "telephone": "+32 489 85 67 99",
                 "contactType": "sales",
                 "email": "contact@finitsolutions.be",
                 "availableLanguage": ["Dutch", "English", "French"]

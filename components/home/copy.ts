@@ -64,7 +64,7 @@ export const PRODUCTEN = {
 };
 
 export const MENU = {
-  belTitel: "Bel gerust op",
+  belTitel: "Liever telefonisch contact? Praat met onze consultant.",
   uren: "ma-za · 8u30-19u",
   sluiten: "Menu sluiten",
   openen: "Menu openen",
@@ -528,7 +528,7 @@ export const FOOTER = {
   slotTekst: "Begin met de analyse van je bedrijf. Vragen vooraf? Mail of bel ons gerust.",
   contactTitel: "Contact",
   telefoons: [
-    { nummer: "+32 495 70 23 14", link: "tel:+32495702314" },
+    { nummer: "+32 489 85 67 99", link: "tel:+32489856799" },
   ],
   links: [
     { label: "Privacybeleid", href: "/privacy" },

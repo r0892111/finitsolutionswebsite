@@ -77,11 +77,11 @@ export function LandingFooter() {
                   <Phone className="w-4 h-4 text-white/70 mt-0.5" />
                   <div className="flex flex-col">
                     <a
-                      href="tel:+32495702314"
+                      href="tel:+32489856799"
                       className="hover:text-white transition-colors"
                       onClick={() => pushEvent("contact_click", { method: "phone", location: "footer" })}
                     >
-                      +32 495 70 23 14
+                      +32 489 85 67 99
                     </a>
                     <a
                       href="tel:+32468029945"
