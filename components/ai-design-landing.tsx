@@ -2406,11 +2406,11 @@ export function AIDesignLanding() {
               <div className="w-full bg-white rounded-2xl px-6 py-5 border border-[#1A2D63]/[0.06] shadow-[0_1px_0_0_rgba(26,45,99,0.1),0_4px_6px_-1px_rgba(26,45,99,0.15),0_10px_20px_-3px_rgba(26,45,99,0.2),0_20px_40px_-8px_rgba(26,45,99,0.15)] flex flex-col items-center gap-2 text-center">
                 <p className="text-[#475D8F]/70 text-xs font-instrument tracking-widest uppercase">Bel gerust op</p>
                 <a
-                  href="tel:+32495702314"
+                  href="tel:+32489856799"
                   className="font-newsreader text-[#1A2D63] text-3xl leading-tight underline underline-offset-4 decoration-[#1A2D63]/20 hover:decoration-[#1A2D63]/60 hover:text-[#2A4488] transition-colors"
                   onClick={() => pushEvent("contact_click", { method: "phone", location: "mobile_menu" })}
                 >
-                  +32 495 70 23 14
+                  +32 489 85 67 99
                 </a>
                 <p className="text-[#475D8F] text-sm font-instrument">
                   ma-za · 8u30-19u
@@ -2765,7 +2765,7 @@ export function AIDesignLanding() {
                 <li className="flex items-start gap-3">
                   <Phone className="w-4 h-4 text-white/70 mt-0.5" />
                   <div className="flex flex-col">
-                    <a href="tel:+32495702314" className="hover:text-white transition-colors" onClick={() => pushEvent("contact_click", { method: "phone", location: "footer" })}>+32 495 70 23 14</a>
+                    <a href="tel:+32489856799" className="hover:text-white transition-colors" onClick={() => pushEvent("contact_click", { method: "phone", location: "footer" })}>+32 489 85 67 99</a>
                     <a href="tel:+32468029945" className="hover:text-white transition-colors" onClick={() => pushEvent("contact_click", { method: "phone", location: "footer" })}>+32 468 02 99 45</a>
                 </div>
                 </li>

@@ -623,13 +623,13 @@ export default function VoiceToCRMPage() {
                       </p>
                       
                       <a 
-                        href="tel:+32495702314"
+                        href="tel:+32489856799"
                         className="w-full flex items-center justify-center gap-2 px-4 py-3 text-center font-medium text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-md hover:bg-gray-100 hover:border-gray-400 transition-all duration-200"
                       >
                         <Phone className="h-4 w-4" />
                         <div className="flex flex-col items-center">
                           <span className="text-xs sm:text-sm font-semibold">Neem telefonisch contact op</span>
-                          <span className="text-xs text-gray-600 font-medium">+32 (0)495 70 23 14</span>
+                          <span className="text-xs text-gray-600 font-medium">+32 (0)489 85 67 99</span>
                         </div>
                       </a>
                     </div>

@@ -59,7 +59,7 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-white/70 mt-0.5" />
                 <div className="flex flex-col">
-                  <span>+32 (0)495 702 314</span>
+                  <span>+32 (0)489 85 67 99</span>
                   <span>+32 (0)468 029 945</span>
                 </div>
               </li>

@@ -82,7 +82,7 @@ export default function PrivacyPage() {
                     contact@finitsolutions.be
                   </a>
                 </li>
-                <li>Telefoon: +32 (0)495 702 314</li>
+                <li>Telefoon: +32 (0)489 85 67 99</li>
                 <li>Telefoon: +32 (0)468 029 945</li>
               </ul>
               <p>
@@ -537,7 +537,7 @@ Helaas is de overdracht van informatie via het internet niet volledig veilig. Ho
                 <a href="mailto:contact@finitsolutions.be" className="underline">
                   contact@finitsolutions.be
                 </a>{" "}
-                • Tel: +32 (0)495 702 314 • Tel: +32 (0)468 029 945
+                • Tel: +32 (0)489 85 67 99 • Tel: +32 (0)468 029 945
               </p>
             </motion.div>
           </div>

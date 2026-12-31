@@ -237,7 +237,7 @@ export const EN: Copy = {
         tekst: "Jord is responsible for the technology and the quality of everything we build.",
       },
     ],
-    bel: "Prefer to talk first? Call us on",
+    bel: "Prefer to talk by phone? Speak to our consultant:",
     belUren: "Monday to Saturday, 8:30 to 19:00.",
     fotoAlt: "Karel, Jord and Alex of Finit Solutions at their stand at a trade fair.",
   },

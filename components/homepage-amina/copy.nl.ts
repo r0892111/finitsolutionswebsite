@@ -217,7 +217,7 @@ export const NL: Copy = {
         tekst: "Jord is verantwoordelijk voor de technologie en de kwaliteit van alles wat we bouwen.",
       },
     ],
-    bel: "Liever eerst even praten? Bel ons op",
+    bel: "Liever telefonisch contact? Praat met onze consultant:",
     belUren: "van maandag tot zaterdag, van 8u30 tot 19u.",
     fotoAlt: "Karel, Jord en Alex van Finit Solutions aan hun stand op een beurs.",
   },

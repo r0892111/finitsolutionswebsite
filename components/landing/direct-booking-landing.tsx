@@ -260,13 +260,13 @@ export function DirectBookingLanding() {
               transition={{ duration: 0.5, delay: 0.5 }}
             >
               <a
-                href="tel:+32495702314"
+                href="tel:+32489856799"
                 onClick={() => pushEvent("contact_click", { method: "phone", location: "direct_booking_card" })}
                 className="w-full block bg-white rounded-2xl px-6 py-8 border border-[#1A2D63]/[0.06] shadow-[0_1px_0_0_rgba(26,45,99,0.1),0_4px_6px_-1px_rgba(26,45,99,0.15),0_10px_20px_-3px_rgba(26,45,99,0.2),0_20px_40px_-8px_rgba(26,45,99,0.15)] flex flex-col items-center gap-2 text-center hover:shadow-[0_1px_0_0_rgba(26,45,99,0.15),0_6px_12px_-1px_rgba(26,45,99,0.2),0_16px_28px_-3px_rgba(26,45,99,0.25),0_28px_50px_-8px_rgba(26,45,99,0.2)] transition-shadow"
               >
                 <p className="text-[#475D8F]/70 text-xs font-instrument tracking-widest uppercase">Bel gerust op</p>
                 <span className="font-newsreader text-[#1A2D63] text-3xl leading-tight">
-                  +32 495 70 23 14
+                  +32 489 85 67 99
                 </span>
                 <div className="w-10 h-px bg-[#1A2D63]/15 my-0.5" />
                 <p className="text-[#475D8F] text-sm font-instrument">

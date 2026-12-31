@@ -11,9 +11,11 @@ export const LINKEDIN_URL = "https://www.linkedin.com/company/finitsolutions/";
 
 export const CONTACT_EMAIL = "contact@finitsolutions.be";
 
-export const PHONE_NUMBER = "+32 495 70 23 14";
-export const PHONE_LINK = "tel:+32495702314";
+// Het nummer van onze consultant Luka (Alex 31/12: "Lucas' nummer erop in plaats van die van Karel").
+export const PHONE_NUMBER = "+32 489 85 67 99";
+export const PHONE_LINK = "tel:+32489856799";
 
+// WhatsApp blijft voorlopig het nummer van Karel (niet nagekeken of Luka WhatsApp zakelijk gebruikt).
 export const WHATSAPP_NUMBER = "+32 495 70 23 14";
 export const WHATSAPP_LINK = "https://wa.me/32495702314";
 
